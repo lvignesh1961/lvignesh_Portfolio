@@ -10,7 +10,7 @@
 (function(){
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var seen = true;
-  try { seen = !!localStorage.getItem('introSeen'); } catch(e) {}
+  try { seen = !!localStorage.getItem('introSeen2'); } catch(e) {}
   if (/[?&]intro\b/.test(location.search)) seen = false; // add ?intro to the address to replay it
   if (seen || reduced) {
     document.documentElement.className += ' skip-launch';
@@ -528,51 +528,48 @@ footer .container { display: flex; flex-direction: column; gap: 4px; }
   .js-reveal [data-reveal]{ opacity: 1 !important; transform: none !important; transition: none; }
 }
 
-/* ---- First-visit entrance: a 3D sunrise over Earth, drawn by intro/intro.js ---- */
+/* ---- First-visit entrance: a rocket cartoon drawn by intro/intro.js ---- */
 html.launch-lock, html.launch-lock body { overflow: hidden; height: 100%; }
 html.skip-launch .launch-overlay { display: none !important; }
 
 .launch-overlay {
   position: fixed; top: 0; bottom: 0; left: 0; width: 100vw; z-index: 9999; /* 100vw: stays put when the scrollbar returns */
   overflow: hidden; cursor: pointer;
-  background: #0b0d12;
+  background: linear-gradient(180deg, #214d7b, #2c5f8f); /* same sky as the cartoon's first frame */
 }
-.launch-overlay::before {
-  content: ""; position: absolute; inset: 0;
-  background: radial-gradient(ellipse 90% 60% at 50% 108%, #16345a 0%, #0a1e33 45%, transparent 100%);
-}
-.launch-overlay.launch-out { opacity: 0; transition: opacity .9s ease; pointer-events: none; }
-.launch-overlay.launch-out.is-skipped { transition-duration: .4s; }
+html:not([data-theme="dark"]) .launch-overlay { background: linear-gradient(180deg, #79c5f1, #a9ddf5); }
+.launch-overlay.launch-out { opacity: 0; transition: opacity .7s ease; pointer-events: none; }
+.launch-overlay.launch-out.is-skipped { transition-duration: .35s; }
 .launch-canvas {
   position: absolute; inset: 0; width: 100%; height: 100%; display: block;
-  opacity: 0; transition: opacity 1s ease;
+  opacity: 0; transition: opacity .25s ease;
 }
 .launch-canvas.is-ready { opacity: 1; }
 
+/* The page glides into the sky the rocket leaves behind */
+html.launch-arrive .site-header { animation: arriveDown .8s cubic-bezier(.22,.9,.3,1) both; }
+html.launch-arrive #home > .container { animation: arriveUp .9s cubic-bezier(.22,.9,.3,1) .08s both; }
+html.launch-arrive .sky-wrap { animation: arriveUp 1s cubic-bezier(.22,.9,.3,1) .18s both; }
+@keyframes arriveDown { from { opacity: 0; transform: translateY(-40px); } to { opacity: 1; transform: none; } }
+@keyframes arriveUp { from { opacity: 0; transform: translateY(70px); } to { opacity: 1; transform: none; } }
+
 .launch-progress {
-  position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%);
-  display: flex; flex-direction: column; align-items: center; gap: 9px;
-  width: min(240px, 60vw);
-  transition: opacity .5s ease;
+  position: absolute; left: 50%; bottom: 2.4%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px;
+  width: min(280px, 70vw); transition: opacity .4s ease;
 }
 .launch-progress.is-done { opacity: 0; }
-.launch-progress::before {
-  content: ""; position: absolute; inset: -46px -90px; z-index: -1; pointer-events: none;
-  background: radial-gradient(closest-side, rgba(11,13,18,.88), rgba(11,13,18,.6) 45%, transparent);
-}
 .launch-progress-track {
-  width: 100%; height: 3px; border-radius: 999px;
-  background: rgba(255,255,255,.16); overflow: hidden;
+  flex: 1; height: 14px; border-radius: 999px; padding: 2px;
+  background: rgba(255,255,255,.92); border: 3px solid #1b2145; overflow: hidden;
 }
 .launch-progress-fill {
-  height: 100%; width: 0%; border-radius: 999px;
-  background: linear-gradient(90deg, #8388ff, #8fcdf3);
-  box-shadow: 0 0 12px rgba(131,136,255,.8);
-  transition: none;
+  height: 100%; width: 0%; min-width: 5px; border-radius: 999px;
+  background: linear-gradient(90deg, #ffcf4d, #ff7f6e); transition: none;
 }
 .launch-progress-pct {
-  font-family: var(--font-mono, monospace); font-size: 11px; letter-spacing: .1em;
-  color: rgba(255,255,255,.8); text-transform: uppercase;
+  min-width: 46px; font: 800 14px/1 var(--font-sans, sans-serif); color: #fff;
+  text-shadow: 0 0 3px #1b2145, 0 0 3px #1b2145, 0 1px 2px #1b2145;
 }
 
 .launch-skip {
@@ -714,7 +711,7 @@ html.skip-launch .launch-overlay { display: none !important; }
         <span class="project-row-title">Lower Mainland Rental Board</span>
         <span class="project-row-tags">Automation · Daily Scrape · Rent Forecast</span>
       </a>
-      <a class="project-row" href="projects.html#try-a-shift" data-preview="try-a-shift/poster.webp" data-preview-alt="Try a Shift">
+      <a class="project-row" href="try-a-shift-case-study.html" data-preview="try-a-shift/poster.webp" data-preview-alt="Try a Shift">
         <span class="project-row-index">02</span>
         <img class="project-row-thumb" src="try-a-shift/poster.webp" alt="" loading="lazy">
         <span class="project-row-title">Try a Shift</span>
@@ -1117,9 +1114,7 @@ html.skip-launch .launch-overlay { display: none !important; }
   var canvas = document.getElementById('launchCanvas');
   var fill = document.getElementById('launchProgressFill');
   var pct = document.getElementById('launchProgressPct');
-  var FLIGHT = 7400;      // ms, once everything has loaded
-  var LOAD_SHARE = 0.3;   // part of the bar that shows real loading
-  var MAX_LOAD = 9, MAX_TOTAL = 24; // seconds on screen before we give up and show the page
+  var MAX_LOAD = 5, MAX_TOTAL = 16; // seconds on screen before we give up and show the page
   var scene = null, finished = false, shown = 0, onScreen = 0;
 
   function progress(x) {
@@ -1137,12 +1132,15 @@ html.skip-launch .launch-overlay { display: none !important; }
     progress(1);
     if (skipped) overlay.classList.add('is-skipped');
     overlay.classList.add('launch-out');
-    document.documentElement.classList.remove('launch-lock');
-    try { localStorage.setItem('introSeen', '1'); } catch (e) {}
+    var root = document.documentElement;
+    root.classList.remove('launch-lock');
+    root.classList.add('launch-arrive');
+    setTimeout(function () { root.classList.remove('launch-arrive'); }, 1400);
+    try { localStorage.setItem('introSeen2', '1'); } catch (e) {}
     setTimeout(function () {
       overlay.style.display = 'none';
       if (scene) { scene.dispose(); scene = null; }
-    }, skipped ? 450 : 950);
+    }, skipped ? 400 : 750);
   }
   function skip() { finish(true); }
   function onKey(e) { if (e.key === 'Escape') skip(); }
@@ -1151,7 +1149,6 @@ html.skip-launch .launch-overlay { display: none !important; }
   overlay.addEventListener('click', skip); // covers the Skip button too
   document.addEventListener('keydown', onKey);
   window.addEventListener('resize', onResize);
-  canvas.addEventListener('webglcontextlost', skip);
 
   // Never leave a visitor stuck: counts only time the tab is actually visible.
   var watchdog = setInterval(function () {
@@ -1160,26 +1157,24 @@ html.skip-launch .launch-overlay { display: none !important; }
     if ((!scene && onScreen >= MAX_LOAD) || onScreen >= MAX_TOTAL) skip();
   }, 1000);
 
-  // Where the homepage's own moon sits, so the 3D one lands on it. The page gets narrower by the
+  // Where the homepage's own moon sits, so the cartoon's lands on it. The page gets narrower by the
   // scrollbar's width once scrolling is unlocked, so allow for that now.
   var probe = document.createElement('div');
   probe.style.cssText = 'position:absolute;top:-99px;width:50px;height:50px;overflow:scroll';
   document.body.appendChild(probe);
   var scrollbar = probe.offsetWidth - probe.clientWidth;
   probe.remove();
-  function moonTarget(w) {
-    var r = document.querySelector('.hero-orb').getBoundingClientRect();
-    return { x: r.left - (finished ? 0 : scrollbar * 0.94) + r.width * 0.492, y: r.top + r.height * 0.508, r: r.width * 0.375 };
+  var orb = document.querySelector('.hero-orb');
+  function moonTarget() {
+    var r = orb.getBoundingClientRect();
+    return { left: r.left - (finished ? 0 : scrollbar * 0.94), top: r.top, size: r.width };
   }
 
   import('./intro/intro.js').then(function (m) {
-    if (finished) return null;
-    progress(0.04);
-    return m.createIntro(canvas, { moonTarget: moonTarget, onLoad: function (x) { progress(0.04 + x * (LOAD_SHARE - 0.06)); } });
-  }).then(function (s) {
-    if (!s) return;
-    if (finished) { s.dispose(); return; }
-    scene = s;
+    if (finished) return;
+    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    scene = m.createIntro(canvas, { moonTarget: moonTarget, dark: dark });
+    scene.render(0);
     canvas.classList.add('is-ready');
 
     var bar = overlay.querySelector('.launch-progress');
@@ -1188,27 +1183,26 @@ html.skip-launch .launch-overlay { display: none !important; }
       if (!scene) return;
       var dt = last === null ? 0 : now - last;
       last = now;
-      if (dt > 1000) dt = 16; // the tab was in the background
-      t += dt;
-      var p = Math.min(1, t / FLIGHT);
-      scene.render(p, t / 1000);
-      progress(LOAD_SHARE + (1 - LOAD_SHARE) * Math.min(1, p / 0.94));
-      if (p >= 0.94) bar.classList.add('is-done');
+      if (dt > 250) dt = 16; // the tab was in the background, or the page was still settling
+      t += dt / 1000;
+      scene.render(t);
+      progress(t / (m.LENGTH - 0.5));
+      if (t > m.LENGTH - 0.4) bar.classList.add('is-done');
 
-      // On slow graphics, draw fewer pixels; if that isn't enough, go straight to the page.
+      // On a slow device draw fewer pixels; if that isn't enough, go straight to the page.
       if (!finished && ++frames > 4) {
         slow += dt;
-        if (frames === 16) {
-          var avg = slow / 12;
-          if (avg > 38 && !scene.lighten() && avg > 140) return skip();
+        if (frames === 24) {
+          var avg = slow / 20;
+          if (avg > 28 && !scene.lighten() && avg > 120) return skip();
           frames = 4; slow = 0;
         }
       }
-      if (p >= 1) finish(false);
+      if (t >= m.LENGTH) finish(false);
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
-  }).catch(skip); // no WebGL, or a file failed to load: just show the page
+  }).catch(skip); // the file failed to load or the browser is too old: just show the page
 })();
 </script>
 </body>
