@@ -1,0 +1,11 @@
+Credits for the homepage entrance scene
+
+Earth by day: "Land, ocean, ice" (Blue Marble), NASA Goddard Space Flight Center, image by Reto Stockli
+Clouds: Blue Marble cloud composite, NASA Goddard Space Flight Center, image by Reto Stockli
+City lights: Black Marble 2016, NASA Earth Observatory, images by Joshua Stevens, Suomi NPP VIIRS data from Miguel Roman, NASA GSFC
+Moon: CGI Moon Kit, NASA Scientific Visualization Studio, Lunar Reconnaissance Orbiter data
+
+NASA imagery is generally not copyrighted. The images were resized, recompressed and adjusted. NASA does not endorse this site.
+
+Rocket, sky, sun and atmosphere: drawn in code (intro.js).
+3D engine: three.js r160 (MIT), shared with ../try-a-shift/. Licence: ../try-a-shift/licenses/three.txt
