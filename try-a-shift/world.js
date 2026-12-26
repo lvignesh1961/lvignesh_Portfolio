@@ -6,7 +6,7 @@ import {GLTFLoader} from './lib/loaders/GLTFLoader.js';
 const stage=document.getElementById('stage'),note=document.getElementById('no3d');
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches,small0=innerWidth<=820;
 let R;try{R=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})}catch(e){note.textContent='The 3D room can’t run in this browser, but the shift still plays.';throw e}
-R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.setPixelRatio(Math.min(devicePixelRatio||1,small0?1.6:2));R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.18;
+R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.18;
 
 /* loading, with real progress */
 const bytes=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
@@ -26,11 +26,13 @@ catch(e){note.textContent='The 3D room didn’t load, but the shift still plays.
 try{await Promise.all(['500','600','700'].map(x=>document.fonts.load(x+' 20px Rubik')))}catch{}
 stage.append(R.domElement);note.remove();
 
+// refracting glass makes the whole room draw twice per frame, so any glass in the props becomes plain clear glass
+for(const n in G3)G3[n].traverse(m=>{if(m.isMesh&&m.material.transmission>0)m.material=new T.MeshStandardMaterial({color:'#ffffff',transparent:true,opacity:.1,roughness:.05,depthWrite:false})});
 const W=new T.Scene(),cam=new T.PerspectiveCamera(28,1,.3,120);
 {const h=new Uint16Array(bytes(ENV.b)),n=ENV.w*ENV.h,d=new Uint16Array(n*4);for(let i=0;i<n;i++){d[i*4]=h[i*3];d[i*4+1]=h[i*3+1];d[i*4+2]=h[i*3+2];d[i*4+3]=15360}
  const t=new T.DataTexture(d,ENV.w,ENV.h,T.RGBAFormat,T.HalfFloatType);t.mapping=T.EquirectangularReflectionMapping;t.colorSpace=T.LinearSRGBColorSpace;t.flipY=true;t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;const pm=new T.PMREMGenerator(R);W.environment=pm.fromEquirectangular(t).texture;t.dispose();pm.dispose()}
 const hemi=new T.HemisphereLight(0xffffff,0xb0a698,.5),sun=new T.DirectionalLight(0xffecd0,3.6);
-sun.position.set(8,15,9);sun.target.position.set(1,0,0);sun.castShadow=true;sun.shadow.mapSize.set(small0?2048:4096,small0?2048:4096);sun.shadow.bias=-.0002;sun.shadow.normalBias=.025;sun.shadow.radius=3;
+sun.position.set(8,15,9);sun.target.position.set(1,0,0);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0002;sun.shadow.normalBias=.025;sun.shadow.radius=2;
 Object.assign(sun.shadow.camera,{left:-14,right:14,top:12,bottom:-12,near:1,far:40});W.add(hemi,sun,sun.target);
 
 const AX=['getX','getY','getZ','getW'];
@@ -51,7 +53,7 @@ const part=(n,re,s=1,rot)=>{const root=G3[n];root.updateMatrixWorld(true);const 
  const b=new T.Box3();out.forEach(([g])=>{g.computeBoundingBox();b.union(g.boundingBox)});const c=b.getCenter(V3());out.forEach(([g])=>g.translate(-c.x,-b.min.y,-c.z));out.size=b.getSize(V3());return out};
 const mk=(p,pt,x=0,y=0,z=0,r=0)=>{const g=G(p,x,y,z);g.rotation.y=r;for(const [a,m] of pt)add(g,a,m);return g};
 // many copies of the same thing, drawn together
-const LOT=new Map();const put1=(pt,x,y,z,r=0,s=1,c=null,tx=0,tz=0)=>{if(!LOT.has(pt))LOT.set(pt,[]);_dum.position.set(x,y,z);_dum.rotation.set(tx,r,tz,'YXZ');_dum.scale.setScalar(s);_dum.updateMatrix();LOT.get(pt).push([_dum.matrix.clone(),c])};
+const LOT=new Map();const put1=(pt,x,y,z,r=0,s=1,c=null,tx=0,tz=0)=>{pt=LOW.get(pt)||pt;if(!LOT.has(pt))LOT.set(pt,[]);_dum.position.set(x,y,z);_dum.rotation.set(tx,r,tz,'YXZ');_dum.scale.setScalar(s);_dum.updateMatrix();LOT.get(pt).push([_dum.matrix.clone(),c])};
 const flush=()=>{for(const [pt,l] of LOT)for(const [g,m] of pt){const i=new T.InstancedMesh(g,m,l.length);l.forEach(([x,c],j)=>{i.setMatrixAt(j,x);if(l.some(q=>q[1]))i.setColorAt(j,new T.Color(c||'#fff'))});i.castShadow=i.receiveShadow=true;room.add(i)}LOT.clear()};
 const inst=(pt,n)=>pt.map(([g,m])=>{const i=new T.InstancedMesh(g,m,n);i.castShadow=i.receiveShadow=true;i.frustumCulled=false;room.add(i);return i});
 function paint(w,h,f,o={}){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return M('#fff',{map:t,roughness:.7,...o})}
@@ -62,8 +64,14 @@ const plane=(p,w,h,m,x,y,z,r=0)=>{const q=add(p,new T.PlaneGeometry(w,h),m,x,y,z
 /* the things people handle */
 const milk=part('long_life_food',/milk/,1.12),tom=part('long_life_food',/tomatoes/,1.3),bean=part('long_life_food',/beans/,1.25),sard=part('long_life_food',/sardines/,1.2),apple=part('food_apple_01'),onion=part('yellow_onion',null,1.15),nana=part('bananas',/bunch/);
 const carton=part('cardboard_box_01',null,1.3),truck=part('hand_truck'),rack=part('worn_metal_rack'),bench=part('painted_wooden_table');
+// lighter versions of the detailed props: same look at the size they're seen, far fewer triangles to draw
+let SIMP=null;try{SIMP=(await import('./lib/meshopt_simplifier.module.js')).MeshoptSimplifier;await SIMP.ready}catch{SIMP=null}
+const lite=(pt,k,err=.02)=>{if(!SIMP)return pt;const o=pt.map(([g,m])=>{const n=new T.BufferGeometry();for(const a in g.attributes)n.setAttribute(a,g.attributes[a]);const [ix]=SIMP.simplify(new Uint32Array(g.index.array),g.attributes.position.array,3,Math.floor(g.index.count/3*k)*3,err);n.setIndex(new T.BufferAttribute(g.attributes.position.count<65536?new Uint16Array(ix):ix,1));return [n,m]});o.size=pt.size;return o};
+const LOW=new Map();for(const p of [milk,tom,bean])LOW.set(p,lite(p,.3,.03));for(const p of [apple,onion])LOW.set(p,lite(p,.5,.02));
+for(const p of [carton,rack,truck])lite(p,.35).forEach(([g],i)=>p[i][0]=g);
 // plastic crate in several colours: take the photo texture back to grey, then tint it
 const crate0=part('plastic_crate_02',null,1.12);{const m=crate0[0][1]=crate0[0][1].clone(),i=m.map.image,c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.drawImage(i,0,0,512,512);const d=x.getImageData(0,0,512,512);for(let j=0;j<d.data.length;j+=4){const l=Math.min(255,(d.data[j]*.45+d.data[j+1]*.55)*1.25);d.data[j]=d.data[j+1]=d.data[j+2]=l}x.putImageData(d,0,0);const t=new T.CanvasTexture(c);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.wrapS=t.wrapT=T.RepeatWrapping;m.map=t}
+LOW.set(crate0,lite(crate0,.35));
 const crateC=c=>{const p=[[crate0[0][0],crate0[0][1].clone()]];p[0][1].color.set(c);return p};
 const RED='#b3261c',BLUE='#1f4fa3',YEL='#d99a14',GRN='#2f7d46';
 const card=pbr('card','#fff',.92,.8);card.side=T.DoubleSide;
@@ -75,7 +83,7 @@ const hampBox=openBox(.46,.21,.36,.09),bigBox=openBox(.62,.24,.38,.1);
 const riceP=(()=>{const g=new T.SphereGeometry(1,28,20),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const sq=(v,e)=>Math.sign(v)*Math.pow(Math.abs(v),e);x=sq(x,.45);y=sq(y,.4);z=sq(z,.8);const pin=1-.75*Math.pow(Math.abs(y),6);p.setXYZ(i,x*.075*(1+.04*Math.sin(y*19+x*7)),y*.125+.125,z*.045*pin*(1+.09*Math.sin(y*13+x*9)))}g.computeVertexNormals();
  const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,p.getX(i)/.15+.5,p.getY(i)/.25);return [[g,paint(300,500,(x,w,h)=>{x.fillStyle='#efe9da';x.fillRect(0,0,w,h);for(let i=0;i<2600;i++){x.fillStyle=`rgba(${190+rnd(50)},${180+rnd(50)},${150+rnd(50)},.5)`;x.fillRect(rnd(w),rnd(h),7,2.4)}x.fillStyle='#1d5c3a';x.fillRect(0,130,w,215);x.fillStyle='#fff';x.textAlign='center';x.font=`700 74px ${F}`;x.fillText('RICE',w/2,232);x.font=`500 25px ${F}`;x.fillText('Long grain white',w/2,274);x.fillText('2 kg',w/2,312)},{roughness:.38})]]})();
 const pastaP=(()=>{const front=(x,w,h)=>{x.fillStyle='#123f86';x.fillRect(0,0,w,h);x.fillStyle='#e8b23a';x.beginPath();x.ellipse(w/2,h*.66,w*.38,h*.2,0,0,7);x.fill();x.strokeStyle='#b97f16';x.lineWidth=5;for(let i=0;i<26;i++){const a=rnd(P2),r=rnd(w*.27);x.beginPath();x.arc(w/2+Math.cos(a)*r,h*.66+Math.sin(a)*r*.62,10,rnd(3),rnd(3)+2.4);x.stroke()}x.fillStyle='#fff';x.textAlign='center';x.font=`700 58px ${F}`;x.fillText('PASTA',w/2,h*.25);x.font=`500 23px ${F}`;x.fillText('Macaroni',w/2,h*.33);x.fillText('900 g',w/2,h*.94)};
- const a=paint(256,400,front,{roughness:.5}),b=paint(64,128,(x,w,h)=>{x.fillStyle='#123f86';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.fillRect(10,40,44,34)},{roughness:.5});const g=B(.14,.22,.055);g.translate(0,.11,0);return [[g,[b,b,b,b,a,a]]]})();
+ const a=paint(256,400,front,{roughness:.5}),b=paint(64,128,(x,w,h)=>{x.fillStyle='#123f86';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.fillRect(10,40,44,34)},{roughness:.5});const g=B(.14,.22,.055);g.translate(0,.11,0);g.clearGroups();g.addGroup(0,24,0);g.addGroup(24,12,1);return [[g,[b,a]]]})();
 const jarP=(()=>{const g=C(.042,.1);g.translate(0,.055,0);const l=C(.0425,.06);l.translate(0,.055,0);const c=C(.044,.022);c.translate(0,.118,0);return [[g,M('#a8713a',{roughness:.12})],[l,paint(512,128,(x,w,h)=>{x.fillStyle='#f3ead3';x.fillRect(0,0,w,h);x.fillStyle='#8a4a17';x.font=`700 44px ${F}`;x.textAlign='center';for(const q of [.25,.75]){x.fillText('Peanut',w*q,58);x.fillText('butter',w*q,104)}},{roughness:.6})],[c,M(RED,{roughness:.4})]]})();
 
 /* room */
@@ -123,7 +131,7 @@ const gloves=mk(st,part('garden_gloves_01'),-1.02,TT,.38,.5);
 /* packing: 40 hampers on six tables */
 const PT={x:.5,z:-2.4,h:.945};for(const x of [-1.35,1.35])for(const z of [-.97,0,.97])table(PT.x+x,PT.z+z,1.12,.85);
 const N=40,pos=i=>[PT.x-2.24+(i%8)*.64,PT.h,PT.z-1.1+(4-Math.floor(i/8))*.55];
-const iBox=inst(hampBox,N),iCer=inst(milk,N),iCan=inst(tom,N),iRice=inst(riceP,N),iPas=inst(pastaP,8);
+const iBox=inst(hampBox,N),iCer=inst(LOW.get(milk),N),iCan=inst(LOW.get(tom),N),iRice=inst(riceP,N),iPas=inst(pastaP,8);
 const fill=new Float32Array(N),rice=new Float32Array(N);let hOn=1;const flagOn=new Float32Array(8);
 const flagM=M('#d8402c',{roughness:.6,side:T.DoubleSide}),stick=M('#d9c39a');const flagG=p=>{const g=G(p);add(g,C(.004,.36,8),stick,0,.18,0);const f=add(g,new T.PlaneGeometry(.13,.08,6,1),flagM,.067,.31,0);const q=f.geometry.attributes.position;for(let i=0;i<q.count;i++)q.setZ(i,Math.sin(q.getX(i)*40)*.008);f.geometry.computeVertexNormals();return g};
 const flags=[...Array(8)].map((_,j)=>{const [x,y,z]=pos(32+j),g=flagG(room);g.position.set(x+.15,y+.05,z+.12);g.visible=false;return g});
@@ -303,8 +311,8 @@ function apply(fresh){
  run=story(s,S.picks);
  tags[1].on=s>=1;tags[2].on=s===5;tags[0].on=s<7;
 }
-const q=new T.Quaternion(),e3=V3(),s3=V3();
-const put4=(m,i,x,y,z,s)=>{e3.set(x,y,z);s3.set(s,s,s);q.identity();mm.compose(e3,q,s3);for(const o of m)o.setMatrixAt(i,mm)};
+const qI=new T.Quaternion(),e3=V3(),s3=V3();
+const put4=(m,i,x,y,z,s)=>{e3.set(x,y,z);s3.set(s,s,s);mm.compose(e3,qI,s3);for(const o of m)o.setMatrixAt(i,mm)};
 function hampers(k){
  const s=S.step;hOn+=((s>=5?0:1)-hOn)*k;
  for(let i=0;i<N;i++){const lim=s<3?0:1,st=(NOW-stamp)*26>i||s>3?1:0;fill[i]+=((lim*st)-fill[i])*k;const j=i-32;
@@ -312,7 +320,8 @@ function hampers(k){
   const [x,y,z]=pos(i),h=Math.max(hOn,.001),f=Math.max(fill[i]*h,.001);
 put4(iBox,i,x,y,z,h);put4(iCer,i,x-.13,y+.055*f,z-.05,f);put4(iCan,i,x+.02,y+.1*f,z+.08,f);const r=Math.max(rice[i]*h,.001);put4(iRice,i,x+.13,y+.05,z-.05,r);
   if(j>=0){const p=Math.max(pGot[j]*h,.001);put4(iPas,j,x+.13,y+.05,z-.05,p);flags[j].visible=flagOn[j]>0}}
- for(const m of [iBox,iCer,iCan,iRice,iPas].flat())m.instanceMatrix.needsUpdate=true}
+ for(const m of [iBox,iCer,iCan,iRice,iPas].flat())m.instanceMatrix.needsUpdate=true;
+ const any=(l,a)=>l.forEach(m=>m.visible=hOn>.004&&(!a||a.some(x=>x>.004)));any(iBox);any(iCer,fill);any(iCan,fill);any(iRice,rice);any(iPas,pGot)}
 
 /* one frame of a person: recorded motion first, then corrections */
 const wpos=(o,v)=>v.setFromMatrixPosition(o.matrixWorld),wquat=(o,q)=>q.setFromRotationMatrix(o.matrixWorld);
@@ -365,7 +374,7 @@ function pose(p,dt){
 
 function sim(dt){DT=dt;NOW+=dt;const k=r=>1-Math.exp(-dt*r);
  run=run.filter(x=>!x.next().done);for(const p of ppl)pose(p,dt);
- for(const m of mv){if(m.held)continue;const j=k(m.k+3),o=m.o;o.position.lerp(m.p,j);o.rotation.y+=wrap(m.r-o.rotation.y)*j;const s=o.scale.x+(m.s-o.scale.x)*j;o.scale.x=o.scale.z=s;if(m.flat==null)o.scale.y=s}
+ for(const m of mv){if(m.held)continue;const j=k(m.k+3),o=m.o;o.position.lerp(m.p,j);o.rotation.y+=wrap(m.r-o.rotation.y)*j;const s=o.scale.x+(m.s-o.scale.x)*j;o.scale.x=o.scale.z=s;if(m.flat==null)o.scale.y=s;o.visible=s>.004}
  for(const m of litter)m.o.scale.y+=((m.flat?.115:m.s)-m.o.scale.y)*k(m.flat?9:14);
  hampers(k(9));
  open+=(openT-open)*k(2.6);doors[0].position.z=.1-open*.95;doors[1].position.z=1.2+open*.95;clk+=(clkT-clk)*k(1.6);warm+=(warmT-warm)*k(1.5);
@@ -373,7 +382,13 @@ function sim(dt){DT=dt;NOW+=dt;const k=r=>1-Math.exp(-dt*r);
 let last=0,fw=1,fh=1,cw=1,ch=1,ox=0,oy=0,drag=null;
 function size(){cw=stage.clientWidth;ch=stage.clientHeight;if(!cw||!ch)return;const nar=cw<=820,card=document.getElementById('card').offsetHeight;
  ox=0;if(nar){oy=84;fh=Math.max(ch-card-92,ch*.25);fw=cw}else{oy=70;fh=ch-150;fw=cw-430}
- R.setSize(cw,ch,false);R.domElement.style.cssText='width:100%;height:100%;display:block'}
+ sharp();R.setSize(cw,ch,false);R.domElement.style.cssText='width:100%;height:100%;display:block'}
+/* keep it smooth: very large screens get a pixel limit, and if frames still arrive late the picture is drawn a little smaller */
+let q=1,qOld=0,late=0,slow=0,seen=0,held=0,gap0=0,stuck=false;
+const sharp=()=>R.setPixelRatio(Math.min(devicePixelRatio||1,small0?1.6:2,Math.sqrt(3.7e6/(cw*ch||1)))*q);
+function pace(gap){if(gap>.25)return;if(held>0){held-=gap;return}late+=gap;if(gap>.021)slow++;if(++seen<50)return;const g=late/seen,bad=slow>10;late=slow=seen=0;
+ if(qOld){if(g>gap0*.93){q=qOld;stuck=true;sharp()}qOld=0;if(stuck)return}
+ if(!stuck&&bad&&q>.62){gap0=g;qOld=q;q=Math.max(.6,q*.86);held=.3;sharp()}}
 const v=V3();
 function draw3d(){
  const [tx,ty,tz,az,ele,w,h]=cam7,a=az*Math.PI/180,el=ele*Math.PI/180,th=Math.tan(14*Math.PI/180),dist=Math.max(h/th,w/(th*fw/fh));
@@ -384,12 +399,15 @@ function draw3d(){
  R.render(W,cam);
  for(const g of tags){v.set(0,1.98*g.p.h,0).add(g.p.g.position).project(cam);const x=(v.x+1)/2*cw,y=(1-v.y)/2*ch;g.e.style.display=g.on&&v.z<1?'':'none';g.e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`}}
 const skip=s=>{for(let i=0;i<s*30;i++)sim(1/30)};
-function frame(ms){requestAnimationFrame(frame);const t=ms/1000;let dt=Math.min(t-last||0,.1);last=t;if(document.hidden||dt<=0)return;
+function frame(ms){requestAnimationFrame(frame);const t=ms/1000;const gap=t-last;let dt=Math.min(gap||0,.1);last=t;if(document.hidden||dt<=0)return;pace(gap);
  if(!still)while(dt>1e-4){const d=Math.min(dt,1/40);sim(d);dt-=d}
  draw3d()}
-let prev=null;on3d=()=>{const f=prev==null;if(S.step!==prev){prev=S.step;stamp=NOW+.7}apply(f);size();if(still||(f&&S.step>0))skip(12)};
+let prev=null;on3d=()=>{const f=prev==null;if(S.step!==prev){prev=S.step;stamp=NOW+.7;held=1.2;late=slow=seen=qOld=0;stuck=false}apply(f);size();if(still||(f&&S.step>0))skip(12)};
 stage.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY,yaw,pit];stage.setPointerCapture(e.pointerId)});
 stage.addEventListener('pointermove',e=>{if(!drag)return;yaw=cl(drag[2]-(e.clientX-drag[0])*.25,-50,50);pit=cl(drag[3]+(e.clientY-drag[1])*.18,-12,30);if(still)skip(2)});
 for(const n of ['pointerup','pointercancel'])stage.addEventListener(n,()=>drag=null);
 const ro=new ResizeObserver(size);ro.observe(stage);ro.observe(document.getElementById('card'));
-on3d();requestAnimationFrame(frame);
+on3d();
+// draw everything once while loading, so nothing has to be prepared in the middle of the story
+{const l=[];W.traverse(o=>{l.push([o,o.visible,o.frustumCulled]);o.visible=true;o.frustumCulled=false});draw3d();for(const [o,a,b] of l){o.visible=a;o.frustumCulled=b}}
+requestAnimationFrame(frame);
