@@ -1,13 +1,17 @@
 // The journey: scrolling walks a traveller through one long painted landscape, from sunrise to a night camp.
 (() => {
   const root = document.documentElement, $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
-  const cv = $('#world'), track = $('.track'), main = $('main');
+  let cv = $('#world'); const track = $('.track'), main = $('main');
   if (!cv || !track) return;
-  const g = cv.getContext('2d', { alpha: false }), W = 14600, H = 1080, TILE = 1460, FEET = 862, FIRE = 13450;
+  let G = null, g = null; const W = 14600, H = 1080, TILE = 1460, FEET = 862, FIRE = 13450;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const here = new URL('.', document.currentScript.src).href + 'art/';
   const img = {}, want = {}; let water = [];
-  const load = n => want[n] ||= new Promise(r => { const i = new Image(); i.decoding = 'async'; i.onload = () => { img[n] = i; dirty = true; r(); }; i.onerror = r; i.src = here + n + '.webp'; });
+  // lit by WebGL where possible; anything going wrong drops back to the flat painting
+  try { G = window.JourneyLight && location.protocol !== 'file:' && window.createImageBitmap ? JourneyLight(cv) : null; } catch { G = null; }
+  const flat = () => { G = null; const c = cv.cloneNode(); cv.replaceWith(c); cv = c; g = cv.getContext('2d', { alpha: false }); };
+  if (!G) flat(); else cv.addEventListener('webglcontextlost', e => { e.preventDefault(); const names = Object.keys(want).filter(n => !n.endsWith('-map')); for (const n in want) delete want[n]; for (const n in img) delete img[n]; flat(); layout(); [...names, 'cloud1', 'cloud2'].forEach(load); });
+  const load = n => want[n] ||= G ? fetch(here + n + '.webp').then(r => r.blob()).then(b => createImageBitmap(b, { premultiplyAlpha: 'premultiply' })).then(b => { if (G) { img[n] = G.texture(b, n.endsWith('-map')); dirty = true; } b.close(); }).catch(() => {}) : new Promise(r => { const i = new Image(); i.decoding = 'async'; i.onload = () => { img[n] = i; dirty = true; r(); }; i.onerror = r; i.src = here + n + '.webp'; });
 
   // ---- time of day: colours follow the traveller's place on the road
   // amb = light on the scene, sky = [top, middle, horizon] as finally seen, fog = mist colour and strength
@@ -32,6 +36,7 @@
   // ---- layout
   let vw, vh, s, view, max, travel = false, cam = 0, goal = 0, walk = 0, face = 1, speed = 0, dirty = true, last = 0, odd = 0, posts = [];
   const RATE = 1.6; // world units walked per scrolled pixel, at full height
+  let thin = 1, slow = .0166, drag = 0; const dens = () => Math.min(devicePixelRatio || 1, 2, Math.sqrt((G ? 2.4e6 : 2.9e6) / (vw * vh))) * thin;
   const signs = $$('[data-x]', track).map(el => ({ el, x: +el.dataset.x }));
   const scrollFor = c => c / max * (root.scrollHeight - innerHeight);
   function layout() {
@@ -39,7 +44,7 @@
     travel = !still.matches && vh >= 540;
     root.classList.toggle('travel', travel); root.classList.toggle('stacked', !travel);
     s = vh / H; view = vw / s; max = Math.max(1, W - view);
-    const d = Math.min(devicePixelRatio || 1, 2, Math.sqrt(2.9e6 / (vw * vh)));
+    const d = dens();
     cv.width = Math.round(vw * d); cv.height = Math.round(vh * d); cv.k = cv.height / H;
     if (travel) {
       const wide = view > 900, last = signs[signs.length - 1];
@@ -84,7 +89,43 @@
     for (const x of [L + 26, R - 26]) { g.fillStyle = '#1c1512'; g.fillRect(x - 11, y0, 22, y1 - y0); const q = g.createLinearGradient(x - 8, 0, x + 8, 0); q.addColorStop(0, '#a87546'); q.addColorStop(.5, '#7a502f'); q.addColorStop(1, '#472b1a'); g.fillStyle = q; g.fillRect(x - 8, y0 + 3, 16, y1 - y0 - 3); g.fillStyle = 'rgba(28,18,16,.4)'; g.beginPath(); g.ellipse(x, y1, 26, 6, 0, 0, 7); g.fill(); }
     g.fillStyle = '#1c1512'; g.fillRect(L - 4, y0 + 2, p.w + 8, 22); g.fillStyle = '#8a5d38'; g.fillRect(L - 1, y0 + 5, p.w + 2, 16); g.fillStyle = 'rgba(255,220,160,.28)'; g.fillRect(L - 1, y0 + 5, p.w + 2, 4);
   }
+  const un1 = c => c.map(v => v / 255), warm = [1, .50, .17];
+  function drawLit(t) {
+    const L = at(cam + view * (view > 900 ? .5 : .6) * Math.min(1, cam / 700)), sx = L.sun[0] * view, sy = L.sun[1] * H, fx = FIRE - cam, near = L.lamp > .05 && fx > -1100 && fx < view + 1100, a = un1(L.amb), fog = un1(L.fog[0]), fk = L.fog[1];
+    const lamps = near ? [[[fx, 800, 980 + Math.sin(t * 9) * 14 + Math.sin(t * 5.3) * 18, 1.15 * L.lamp * (1 + Math.sin(t * 11) * .04)], [1, .46, .16]]] : [];
+    if (L.lamp > .03) for (const [x, y] of LAMPS) { const p = x - cam; if (p > -260 && p < view + 260) lamps.push([[p, y, 300, .7 * L.lamp * (1 + Math.sin(t * 8 + x) * .06)], warm]); }
+    const low = Math.max(0, 1 - L.sun[1] / .5); // a high sun is white, a low one golden
+    G.begin({ view, t, cam, lamps, a, sc: lc([1, .74, .46], [1, .97, .88], Math.min(1, low * 1.5)).map((v, i) => v * lp(1, a[i], .35)), sx, sy, star: L.star, sky: L.sky.map(un1), fogc: fog });
+    const row = (n, count, w, h, y, par, off, o) => { const T = w * count, x0 = -((((cam * par + off) % T) + T) % T); for (let x = x0, i = 0; x < view; x += w, i = (i + 1) % count) { const c = img[n + '-' + i], m = img[n + '-' + i + '-map']; if (x > -w && c) o && m ? G.lit(c, m, x, y, w + .6, h, { ...o, wx: cam * par + off }) : o || G.fx(0, x, y, w + .6, h, [...a, 1], { tex: c }); } };
+    row('far', 2, 1440, 760, 90, .07, 500); G.mist(fog, fk * .9, 250, 640);
+    if (img.citadel && img['citadel-map']) { const x = (view > 900 ? view * .5 : view * .28) - cam * .1; if (x > -1200) G.lit(img.citadel, img['citadel-map'], x, 96, 1150, 690, { wx: cam * .1, deep: .8 }); }
+    G.mist(fog, fk * .75, 380, 700);
+    row('mid', 2, 1680, 640, 270, .16, 900, { deep: .8 }); G.mist(fog, fk * .7, 440, 720);
+    if (L.star < .3) { const bx = ((t * 34 - cam * .2) % (view + 900) + view + 900) % (view + 900) - 400; for (const b of birds) G.fx(5, bx - b.x - 14, 220 + b.y, 28, 24, [.13, .10, .13, .8], { seed: Math.sin(t * 6 + b.p) * .8 }); }
+    row('forest', 2, 1920, 640, 190, .45, 0, {}); G.mist(fog, fk * .42, 560, 790);
+    for (let i = 0; i < 10; i++) { const c = img['ground-' + i], m = img['ground-' + i + '-map'], x = i * TILE - cam; if (c && m) G.lit(c, m, x, 40, TILE + .6, 1040, { wx: cam, water: 1 }); }
+    if (travel && !window.journeyBare) for (const p of posts) {
+      const l = p.x - p.w / 2 - cam, r = l + p.w; if (r < -60 || l > view + 60) continue; const y0 = p.y - 26;
+      for (const x of [l + 26, r - 26]) { G.fx(2, x - 44, 827, 88, 24, [.06, .04, .04, .55]); G.fx(4, x - 10, y0, 20, 838 - y0, [1, 1, 1, 1], { seed: (x + cam) * .37 % 1 }); }
+      G.fx(4, l - 6, y0 + 1, p.w + 12, 23, [1, 1, 1, 1], { seed: p.x * .137 % 1 });
+    }
+    if (img.traveller && img['traveller-map'] && travel) {
+      const px = who(), moving = Math.abs(speed) > 14, f = moving ? ((Math.floor(walk / 236 * 16) % 16) + 16) % 16 : 16, h = 236, w = h * 300 / 360, k = 1 / 17;
+      G.fx(2, px - 74, FEET - 13, 148, 26, [.05, .035, .035, .6]);
+      G.lit(img.traveller, img['traveller-map'], px - w / 2, FEET + 9 - h, w, h, { uv: face > 0 ? [f * k, 0, k, 1] : [(f + 1) * k, 0, -k, 1], flip: face, wx: 0, deep: .9 });
+    }
+    const add = (x, y, r, c, k) => G.fx(1, x - r, y - r, r * 2, r * 2, [...c, k]);
+    if (L.sun[1] < .62) add(sx, sy, 780, [1, .69, .36], .26 * (L.ember + .25));
+    if (L.lamp > .03) for (const [x, y] of LAMPS) { const p = x - cam; if (p > -120 && p < view + 120) { add(p, y, 100, [1, .55, .22], L.lamp * (.34 + Math.sin(t * 8 + x) * .04)); add(p, y, 12, [1, .92, .7], L.lamp * .9); } }
+    if (fx > -400 && fx < view + 400) { const lit = .55 + .45 * L.lamp; add(fx, 810, 300, [1, .5, .16], .42 * lit); for (const [r, d, q] of [[-.32, 0, .2], [.3, 2, .5], [-.06, 6, .8]]) G.fx(4, fx - 56, 847 + d, 112, 17, [1, 1, 1, 1], { rot: r, seed: q }); G.fx(3, fx - 98 * lit, 868 - 168 * lit, 196 * lit, 168 * lit, [1, 1, 1, 1], { seed: .3 }); add(fx, 852, 66, [1, .55, .18], .5 * lit); }
+    for (const b of bits) {
+      if (L.ember > .03) { const y = 1 - ((b.y + t * b.v * .055) % 1), x = ((b.x + t * .012 * b.v + Math.sin(t * b.v + b.p) * .012 - cam * .00022) % 1 + 1) % 1; add(x * view, y * H * .9, b.r * 2.6, [1, .62, .26], L.ember * Math.sin(y * 3.14) * .9); }
+      if (L.star > .4 && b.p > 3) { const x = ((b.x * 2600 + Math.sin(t * .5 * b.v + b.p) * 60 - cam * .9) % (view + 200) + view + 200) % (view + 200) - 100, y = 640 + b.y * 260 + Math.cos(t * .7 * b.v + b.p) * 26, k = Math.max(0, Math.sin(t * 1.6 * b.v + b.p * 3)) * L.star; if (k > .02) { add(x, y, 18, [.72, 1, .45], k * .5); add(x, y, 4, [.95, 1, .75], k); } }
+    }
+    if (travel && view > 900) for (const [n, x] of [['front1', 1750], ['front2', 3650], ['front1', 6300], ['front2', 8950], ['front1', 11500], ['front2', 14000], ['front1', 16900]]) { const p = x - cam * 1.35; if (img[n]) G.fx(0, p, 830, 900, 330, [...a, 1], { tex: img[n] }); }
+  }
   function draw(t) {
+    if (G) return drawLit(t);
     const L = at(cam + view * (view > 900 ? .5 : .6) * Math.min(1, cam / 700)), k = cv.k; g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingQuality = 'high';
     const un = c => css(c.map((v, i) => v * 255 / Math.max(1, L.amb[i])));
     let q = g.createLinearGradient(0, 0, 0, 760); q.addColorStop(0, un(L.sky[0])); q.addColorStop(.5, un(L.sky[1])); q.addColorStop(1, un(L.sky[2])); g.fillStyle = q; g.fillRect(0, 0, view, H);
@@ -142,6 +183,8 @@
       odd ^= 1; if (!d && !dirty && Math.abs(speed) < 14 && odd) return; // standing still: half rate is plenty
     } else if (!dirty) return;
     dirty = false; draw(still.matches ? 3 : now / 1000);
+    // a slow graphics chip gets a softer picture rather than a stuttering walk
+    if (G && travel && Math.abs(speed) > 60 && dt < .05) { slow = lp(slow, dt, .04); if (slow > .0225 && thin > .6 && ++drag > 40) { thin -= .15; drag = 0; slow = .0166; cv.width = Math.round(vw * dens() ); cv.height = Math.round(vh * dens()); dirty = true; } }
   }
   addEventListener('keydown', e => { if (!travel || e.altKey || e.ctrlKey || e.metaKey) return; const v = { ArrowRight: 1, d: 1, D: 1, ArrowLeft: -1, a: -1, A: -1 }[e.key]; if (v) { held = v; e.preventDefault(); } });
   addEventListener('keyup', e => { if (/^(Arrow(Left|Right)|[adAD])$/.test(e.key)) held = 0; }); addEventListener('blur', () => held = 0);
@@ -160,10 +203,10 @@
   layout();
   const start = location.hash.slice(1); if (start) goTo(start, false);
   if (travel) cam = goal = scrollY / Math.max(1, root.scrollHeight - vh) * max;
-  const i0 = Math.floor(cam / TILE), first = ['far-0', 'far-1', 'mid-0', 'mid-1', 'citadel', 'forest-0', 'forest-1', 'traveller', 'cloud1', 'cloud2', ...[0, 1, 2].map(i => 'ground-' + Math.min(9, i0 + i))];
+  const i0 = Math.floor(cam / TILE), lit = n => G ? [n, n + '-map'] : [n], first = ['far-0', 'far-1', ...['mid-0', 'mid-1', 'citadel', 'forest-0', 'forest-1', 'traveller', ...[0, 1, 2].map(i => 'ground-' + Math.min(9, i0 + i))].flatMap(lit), ...(G ? [] : ['cloud1', 'cloud2'])];
   const show = () => root.classList.add('ready');
-  Promise.all(first.map(load)).then(() => { show(); for (let i = 0; i < 10; i++) load('ground-' + i); load('front1'); load('front2'); fetch(here + 'water.json').then(r => r.json()).then(w => water = w).catch(() => {}); });
+  Promise.all(first.map(load)).then(() => { show(); (async () => { for (const n of [...Array.from({ length: 10 }, (_, i) => 'ground-' + (i0 + i) % 10).flatMap(lit), 'front1', 'front2']) await load(n); })(); fetch(here + 'water.json').then(r => r.json()).then(w => water = w).catch(() => {}); });
   setTimeout(show, 3500); requestAnimationFrame(frame);
   document.fonts?.ready.then(() => { const p = cam; layout(); if (travel && start) goTo(start, false); });
-  window.journey = { get cam() { return cam; }, get max() { return max; }, get view() { return view; }, set cam(v) { scrollTo(0, scrollFor(v)); cam = goal = v; dirty = true; }, ready: () => Object.keys(img).length };
+  window.journey = { get cam() { return cam; }, get max() { return max; }, get view() { return view; }, set cam(v) { scrollTo(0, scrollFor(v)); cam = goal = v; dirty = true; }, ready: () => Object.keys(img).length, get total() { return G ? 36 : 22; }, get lit() { return !!G; }, snap() { draw(3); return cv; } };
 })();
