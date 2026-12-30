@@ -2,15 +2,15 @@
 #world { position: fixed; inset: 0; width: 100%; height: 100%; height: 100lvh; z-index: 0; background: #d9713d; opacity: 0; transition: opacity .9s; } .ready #world { opacity: 1; } .travel #world, .stacked #world { height: 100%; }
 .home .site-header { position: fixed; left: 0; right: 0; }
 .home main { position: relative; z-index: 1; }
-.sign { background: var(--frame) 50% / 100% 100% no-repeat; color: var(--color-text); padding: 26px 30px; }
+.sign { background: var(--frame) 50% / 100% 100% no-repeat; color: var(--color-text); padding: 40px 30px 26px; } .sign::before { content: ""; position: absolute; left: 14px; right: 14px; top: 12px; height: 16px; background: var(--korvai) 50% 0 / 20px 16px repeat-x; }
 .sign h2, .sign h3 { margin-bottom: 8px; } .sign p:last-child { margin-bottom: 0; } .sign .btn-row { margin: 14px 0 4px; }
 /* a soft shade so the words stay readable over leaves */
 .hero { position: relative; } .hero::before { content: ""; position: absolute; z-index: -1; inset: 30% -14% -22% -20%; background: radial-gradient(closest-side, #35110d9e, #35110d66 55%, #35110d00); }
 .hero h1 { font-size: clamp(64px, 14vh, 150px); line-height: .95; color: #fff0cf; margin: 0; text-shadow: 0 3px 0 #a23a1c, 0 6px 0 #6d2013, 0 9px 0 #35110d, 0 16px 26px #35110d99; }
 .hero .crest { display: block; width: clamp(150px, 26vh, 270px); height: auto; margin: 0 0 6px; filter: drop-shadow(0 4px 0 #6d2013); }
-.hero .role { font: 400 clamp(22px, 3.1vh, 32px)/1.2 var(--display); color: #ffe2a4; margin: 20px 0 10px; text-shadow: 0 2px 0 #35110d, 0 0 18px #35110d; }
+.hero .role { font: 700 clamp(22px, 3.1vh, 32px)/1.2 var(--display); color: #ffe2a4; margin: 20px 0 10px; text-shadow: 0 2px 0 #35110d, 0 0 18px #35110d; }
 .hero .intro { color: #fff6e2; font-weight: 600; font-size: clamp(17px, 2.1vh, 21px); line-height: 1.5; max-width: 34em; margin: 0; text-shadow: 0 1px 2px #35110d, 0 0 14px #35110d, 0 0 30px #35110d; }
-.sign .count { font: 400 18px var(--display); color: var(--color-accent); display: block; margin-bottom: 4px; }
+.sign .count { font: 700 18px var(--display); color: var(--color-accent); display: block; margin-bottom: 4px; }
 .trail, .hint { display: none; }
 
 .travel { scroll-behavior: auto; scrollbar-width: none; } .travel::-webkit-scrollbar { display: none; }
@@ -26,10 +26,10 @@
 .travel .hint { display: block; position: fixed; z-index: 3; right: 28px; bottom: 84px; margin: 0; color: #fff6e2; font-weight: 600; background: #2a1a14d9; padding: 8px 16px; border-radius: 4px; transition: opacity .5s; } .walked .hint { opacity: 0; visibility: hidden; transition: opacity .5s, visibility 0s .5s; }
 .hint .touch { display: none; } @media (pointer: coarse) { .hint .touch { display: inline; } .hint .keys { display: none; } }
 
-.stacked #world { position: fixed; } .stacked main { padding: 110px 20px 40px; max-width: 760px; margin: 0 auto; } .stacked .track section { display: grid; gap: 30px; margin-bottom: 44px; } .stacked .hero { min-height: 60vh; }
+.stacked #world { position: fixed; } .stacked .sign { position: relative; } .stacked main { padding: 110px 20px 40px; max-width: 760px; margin: 0 auto; } .stacked .track section { display: grid; gap: 30px; margin-bottom: 44px; } .stacked .hero { min-height: 60vh; }
 @media (max-width: 620px) {
   .trail a:nth-of-type(2) { left: 23% !important; } .trail a:nth-of-type(3) { left: 50% !important; }
   .travel .hero { top: 13vh; width: calc(100vw - 32px); } .hero h1 { font-size: clamp(56px, 19vw, 96px); } .hero .role { font-size: 23px; margin-top: 14px; } .hero .intro { font-size: 17px; }
-  .travel .hint { right: 50%; transform: translateX(50%); white-space: nowrap; bottom: 78px; } .sign { padding: 22px 26px; } .sign .tag { font-size: 16px; padding: 2px 8px; }
+  .travel .hint { right: 50%; transform: translateX(50%); white-space: nowrap; bottom: 78px; } .sign { padding: 38px 26px 22px; } .sign .tag { font-size: 16px; padding: 2px 8px; }
 }
 @media (max-height: 760px) { .sign { font-size: 16px; } .travel .sign h3 { font-size: 20px; } .sign .btn { padding: 7px 14px; font-size: 16px; } .sign .btn-row { margin: 10px 0 2px; gap: 10px; } .travel .sign { bottom: 42vh; } }

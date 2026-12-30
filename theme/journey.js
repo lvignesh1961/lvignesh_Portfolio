@@ -66,7 +66,7 @@
   const bits = Array.from({ length: 64 }, () => ({ x: rnd(0, 1), y: rnd(0, 1), v: rnd(.4, 1.2), p: rnd(0, 6.3), r: rnd(1.4, 3.6) }));
   const stars = Array.from({ length: 130 }, () => [Math.random(), Math.pow(Math.random(), 1.4) * .55, rnd(.7, 2), rnd(0, 6.3)]);
   const birds = Array.from({ length: 7 }, (_, i) => ({ x: i * 46 + rnd(-14, 14), y: Math.abs(i - 3) * 20 + rnd(-8, 8), p: rnd(0, 6) }));
-  const LAMPS = [[1012, 740], [1488, 740], [2478, 640], [2550, 690], [3315, 690], [4090, 690], [5880, 730], [6300, 730], [7315, 690], [7615, 690], [8718, 700], [9002, 700], [10155, 700], [10440, 690], [12330, 700]];
+  const LAMPS = [[922, 739], [1578, 739], [2478, 748], [2550, 690], [3315, 690], [4090, 690], [5945, 760], [6377, 760], [7315, 690], [7615, 690], [8718, 700], [9002, 700], [10090, 747], [10440, 690], [12098, 768], [12222, 768], [13362, 760], [13538, 760]];
 
   const strip = (name, n, w, h, y, par, off = 0) => { const T = w * n, x0 = -((((cam * par + off) % T) + T) % T); for (let x = x0, i = 0; x < view; x += w, i = (i + 1) % n) if (x > -w && img[name + '-' + i]) g.drawImage(img[name + '-' + i], x, y, w + 1, h); };
   const haze = (L, y0, y1, k) => { const q = g.createLinearGradient(0, y0, 0, y1); const c = L.fog[0].map((v, i) => v * 255 / Math.max(40, L.amb[i])); q.addColorStop(0, css(c, 0)); q.addColorStop(1, css(c, L.fog[1] * k)); g.fillStyle = q; g.fillRect(0, y0, view, y1 - y0 + 1); g.fillStyle = css(c, L.fog[1] * k); if (y1 < 780) g.fillRect(0, y1, view, 780 - y1); };

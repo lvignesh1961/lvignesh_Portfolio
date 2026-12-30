@@ -19,7 +19,7 @@ html[data-theme="dark"] {
 body { background: var(--paper); font-family: 'Mukta', system-ui, sans-serif; font-size: 16px; overflow-x: clip; }
 .wrap { position: relative; }
 .vista--low { height: clamp(150px, 27vh, 280px); } 
-.wrap h1, .wrap h2, .wrap h3, .cta h3, .panel h2 { font-family: 'Yatra One', Georgia, serif; font-weight: 400; letter-spacing: 0; }
+.wrap h1, .wrap h2, .wrap h3, .cta h3, .panel h2 { font-family: 'Arima', Georgia, serif; font-weight: 700; letter-spacing: 0; }
 .panel, .kpi, .cell, .ledger, .chart-card, .filters, .notice { border-radius: 4px; }
 .panel, .kpis { box-shadow: 0 3px 0 var(--line); }
 .formula-box, .macro-box { background: var(--paper); } html[data-theme="dark"] .formula-box, html[data-theme="dark"] .macro-box { background: #1f1c1a; }
@@ -30,4 +30,4 @@ body { background: var(--paper); font-family: 'Mukta', system-ui, sans-serif; fo
 .num, .rail-item .n { font-family: 'Mukta', system-ui, sans-serif; font-variant-numeric: tabular-nums; } code { font-family: ui-monospace, Consolas, Menlo, monospace !important; }
 .kpi p.value { margin: 0; color: var(--ink); font-size: 26px; font-weight: 700; } .kpi p.label { font-size: 15px; }
 .panel .cap, .rail-item .t, .rail-item .n, .step-label, .controls button, .cta p { font-size: 16px; } .panel table { font-size: 15px; } .panel th { font-size: 14px; }
-.gate { min-height: 0; padding: 26px 20px 64px; } .gate-card { border-radius: 4px; box-shadow: 0 3px 0 var(--line); } .gate-card h1, .wrap .mast h1 { font-family: 'Yatra One', Georgia, serif; font-weight: 400; letter-spacing: 0; }
+.gate { min-height: 0; padding: 26px 20px 64px; } .gate-card { border-radius: 4px; box-shadow: 0 3px 0 var(--line); } .gate-card h1, .wrap .mast h1 { font-family: 'Arima', Georgia, serif; font-weight: 700; letter-spacing: 0; }
