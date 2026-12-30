@@ -11,7 +11,7 @@
   try { G = window.JourneyLight && location.protocol !== 'file:' && window.createImageBitmap ? JourneyLight(cv) : null; } catch { G = null; }
   const flat = () => { G = null; const c = cv.cloneNode(); cv.replaceWith(c); cv = c; g = cv.getContext('2d', { alpha: false }); };
   if (!G) flat(); else cv.addEventListener('webglcontextlost', e => { e.preventDefault(); const names = Object.keys(want).filter(n => !n.endsWith('-map')); for (const n in want) delete want[n]; for (const n in img) delete img[n]; flat(); layout(); [...names, 'cloud1', 'cloud2'].forEach(load); });
-  const load = n => want[n] ||= G ? fetch(here + n + '.webp').then(r => r.blob()).then(b => createImageBitmap(b, { premultiplyAlpha: 'premultiply' })).then(b => { if (G) { img[n] = G.texture(b, n.endsWith('-map')); dirty = true; } b.close(); }).catch(() => {}) : new Promise(r => { const i = new Image(); i.decoding = 'async'; i.onload = () => { img[n] = i; dirty = true; r(); }; i.onerror = r; i.src = here + n + '.webp'; });
+  const load = n => want[n] ||= G ? fetch(here + n + '.webp').then(r => r.blob()).then(b => createImageBitmap(b, { premultiplyAlpha: 'premultiply' })).then(b => { if (G) { img[n] = G.texture(b, n.endsWith('-map'), /^(mid-.|citadel|forest-.)$/.test(n)); dirty = true; } b.close(); }).catch(() => {}) : new Promise(r => { const i = new Image(); i.decoding = 'async'; i.onload = () => { img[n] = i; dirty = true; r(); }; i.onerror = r; i.src = here + n + '.webp'; });
 
   // ---- time of day: colours follow the traveller's place on the road
   // amb = light on the scene, sky = [top, middle, horizon] as finally seen, fog = mist colour and strength
@@ -20,7 +20,9 @@
     [1500,  { amb: [255, 214, 172], sky: ['#8d4a3c', '#ee8a47', '#ffdc93'], fog: ['#ffc98a', .5], sun: [.57, .30], lamp: .15, star: 0, ember: .6 }],
     [3000,  { amb: [255, 246, 228], sky: ['#5fa3b8', '#a5cfca', '#f4e6bd'], fog: ['#e6ecd2', .5], sun: [.55, .17], lamp: 0, star: 0, ember: 0 }],
     [6500,  { amb: [255, 255, 250], sky: ['#4c98b8', '#8fc6cf', '#dcecd8'], fog: ['#dbe9dc', .45], sun: [.52, .13], lamp: 0, star: 0, ember: 0 }],
-    [9600,  { amb: [255, 238, 205], sky: ['#6b9fae', '#c9c9a8', '#ffdf9f'], fog: ['#f6dfae', .5], sun: [.46, .22], lamp: 0, star: 0, ember: 0 }],
+    [8700,  { amb: [250, 248, 238], sky: ['#5593ad', '#9fc4c4', '#dfe6cc'], fog: ['#dde3cc', .45], sun: [.49, .17], lamp: 0, star: 0, ember: 0 }],
+    [9500,  { amb: [170, 184, 190], sky: ['#5d6f7a', '#8a9a9f', '#b4bdb8'], fog: ['#a9b5b4', .72], sun: [.46, .22], lamp: .55, star: 0, ember: 0 }], // the monsoon passes over the bazaar
+    [10700, { amb: [188, 186, 180], sky: ['#66717c', '#a39c98', '#cdb59a'], fog: ['#bdb3a6', .66], sun: [.43, .30], lamp: .5, star: 0, ember: 0 }],
     [11600, { amb: [250, 178, 132], sky: ['#5c4466', '#d9714e', '#ffb869'], fog: ['#f29a62', .5], sun: [.40, .42], lamp: .6, star: 0, ember: .1 }],
     [12600, { amb: [126, 112, 158], sky: ['#1d2146', '#57406f', '#b0627a'], fog: ['#6b5687', .45], sun: [.36, .60], lamp: 1, star: .5, ember: .2 }],
     [13400, { amb: [72, 92, 146], sky: ['#0c1430', '#17294f', '#2b4a6b'], fog: ['#2d4c6d', .4], sun: [.3, .9], lamp: 1, star: 1, ember: .5 }]
@@ -31,6 +33,7 @@
   for (const T of [DAY, NIGHT]) for (const k of T) { k[1].sky = k[1].sky.map(rgb); k[1].fog = [rgb(k[1].fog[0]), k[1].fog[1]]; }
   const at = x => { const T = root.dataset.theme === 'dark' ? NIGHT : DAY; let i = 0; while (i < T.length - 2 && x > T[i + 1][0]) i++; const [x0, a] = T[i], [x1, b] = T[i + 1], u = Math.max(0, Math.min(1, (x - x0) / (x1 - x0))), t = u * u * (3 - 2 * u);
     return { amb: lc(a.amb, b.amb, t), sky: a.sky.map((c, j) => lc(c, b.sky[j], t)), fog: [lc(a.fog[0], b.fog[0], t), lp(a.fog[1], b.fog[1], t)], sun: [lp(a.sun[0], b.sun[0], t), lp(a.sun[1], b.sun[1], t)], lamp: lp(a.lamp, b.lamp, t), star: lp(a.star, b.star, t), ember: lp(a.ember, b.ember, t) }; };
+  const ease = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, rainAt = x => ease(8850, 9450, x) * (1 - ease(10650, 11350, x));
   const css = (c, a = 1) => `rgba(${c.map(v => Math.max(0, Math.min(255, v)) | 0)},${a})`;
 
   // ---- layout
@@ -89,31 +92,53 @@
     for (const x of [L + 26, R - 26]) { g.fillStyle = '#1c1512'; g.fillRect(x - 11, y0, 22, y1 - y0); const q = g.createLinearGradient(x - 8, 0, x + 8, 0); q.addColorStop(0, '#a87546'); q.addColorStop(.5, '#7a502f'); q.addColorStop(1, '#472b1a'); g.fillStyle = q; g.fillRect(x - 8, y0 + 3, 16, y1 - y0 - 3); g.fillStyle = 'rgba(28,18,16,.4)'; g.beginPath(); g.ellipse(x, y1, 26, 6, 0, 0, 7); g.fill(); }
     g.fillStyle = '#1c1512'; g.fillRect(L - 4, y0 + 2, p.w + 8, 22); g.fillStyle = '#8a5d38'; g.fillRect(L - 1, y0 + 5, p.w + 2, 16); g.fillStyle = 'rgba(255,220,160,.28)'; g.fillRect(L - 1, y0 + 5, p.w + 2, 4);
   }
+  const stepOf = (moving, t) => moving ? ((Math.floor(walk / 236 * 24) % 24) + 24) % 24 : t % 4.3 < .13 ? 25 : 24;
+  // neighbours on the road: [who, where, facing]
+  const FOLK = [[7, 2655, 1], [1, 2745, -1], [0, 3500, 1], [3, 4240, -1], [1, 4335, -1], [7, 5975, -1], [3, 6060, 1], [0, 6500, -1], [2, 7400, -1], [1, 7540, 1], [3, 7690, -1], [1, 9040, -1], [0, 10250, 1], [2, 10345, -1], [1, 10620, -1], [7, 12330, -1], [3, 12400, -1]];
+  const EGRETS = [[1990, 1], [2075, -1], [3890, 1], [5290, -1], [7060, 1], [8380, -1], [8470, 1], [11290, 1]];
+  const WINGS = Array.from({ length: 9 }, (_, i) => ({ x: [1900, 2950, 4600, 5250, 6700, 7100, 8250, 8500, 4750][i], c: [[.95, .62, .16], [.93, .86, .42], [.35, .55, .85], [.96, .94, .88]][i % 4], p: i * 2.3 }));
+  let mx = 0, my = 0, ex = 0, ey = 0; const puffs = []; let nextPuff = 0;
+  if (matchMedia('(hover: hover)').matches) addEventListener('pointermove', e => { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; }, { passive: true });
   const un1 = c => c.map(v => v / 255), warm = [1, .50, .17];
   function drawLit(t) {
-    const L = at(cam + view * (view > 900 ? .5 : .6) * Math.min(1, cam / 700)), sx = L.sun[0] * view, sy = L.sun[1] * H, fx = FIRE - cam, near = L.lamp > .05 && fx > -1100 && fx < view + 1100, a = un1(L.amb), fog = un1(L.fog[0]), fk = L.fog[1];
+    const L = at(cam + view * (view > 900 ? .5 : .6) * Math.min(1, cam / 700)), sx = L.sun[0] * view, sy = L.sun[1] * H, fx = FIRE - cam, near = L.lamp > .05 && fx > -1100 && fx < view + 1100, a = un1(L.amb), fog = un1(L.fog[0]), fk = L.fog[1], rain = rainAt(cam + view * (view > 900 ? .5 : .6)); ex += (mx - ex) * .05; ey += (my - ey) * .05; const lean = d => -ex * d, dip = d => -ey * d * .35;
     const lamps = near ? [[[fx, 800, 980 + Math.sin(t * 9) * 14 + Math.sin(t * 5.3) * 18, 1.15 * L.lamp * (1 + Math.sin(t * 11) * .04)], [1, .46, .16]]] : [];
     if (L.lamp > .03) for (const [x, y] of LAMPS) { const p = x - cam; if (p > -260 && p < view + 260) lamps.push([[p, y, 300, .7 * L.lamp * (1 + Math.sin(t * 8 + x) * .06)], warm]); }
+    const moving = Math.abs(speed) > 14, tf = stepOf(moving, t), tpx = who(), th = 236, tw = th * 300 / 360, tu = [tf % 13 / 13, Math.floor(tf / 13) / 2, 1 / 13, .5]; if (face < 0) { tu[0] += tu[2]; tu[2] = -tu[2]; } const him = travel && img.traveller && img['traveller-map'];
     const low = Math.max(0, 1 - L.sun[1] / .5); // a high sun is white, a low one golden
-    G.begin({ view, t, cam, lamps, a, sc: lc([1, .74, .46], [1, .97, .88], Math.min(1, low * 1.5)).map((v, i) => v * lp(1, a[i], .35)), sx, sy, star: L.star, sky: L.sky.map(un1), fogc: fog });
-    const row = (n, count, w, h, y, par, off, o) => { const T = w * count, x0 = -((((cam * par + off) % T) + T) % T); for (let x = x0, i = 0; x < view; x += w, i = (i + 1) % count) { const c = img[n + '-' + i], m = img[n + '-' + i + '-map']; if (x > -w && c) o && m ? G.lit(c, m, x, y, w + .6, h, { ...o, wx: cam * par + off }) : o || G.fx(0, x, y, w + .6, h, [...a, 1], { tex: c }); } };
-    row('far', 2, 1440, 760, 90, .07, 500); G.mist(fog, fk * .9, 250, 640);
-    if (img.citadel && img['citadel-map']) { const x = (view > 900 ? view * .5 : view * .28) - cam * .1; if (x > -1200) G.lit(img.citadel, img['citadel-map'], x, 96, 1150, 690, { wx: cam * .1, deep: .8 }); }
+    G.begin({ view, t, cam, lamps, a, rain, who: him && { tex: img.traveller, q: [tpx - tw / 2, FEET + 9 - th, tw, th], u: tu }, sc: lc([1, .74, .46], [1, .97, .88], Math.min(1, low * 1.5)).map((v, i) => v * lp(1, a[i], .35) * (1 - rain * .72)), sx, sy, star: L.star, sky: L.sky.map(un1), fogc: fog });
+    const row = (n, count, w, h, y, par, off, o, dep = 0) => { y += dip(dep); const T = w * count, x0 = -((((cam * par + off - lean(dep)) % T) + T) % T); for (let x = x0, i = 0; x < view; x += w, i = (i + 1) % count) { const c = img[n + '-' + i], m = img[n + '-' + i + '-map']; if (x > -w && c) o && m ? G.lit(c, m, x, y, w + .6, h, { ...o, wx: cam * par + off }) : o || G.fx(0, x, y, w + .6, h, [...a, 1], { tex: c }); } };
+    row('far', 2, 1440, 760, 90, .07, 500, 0, 5); G.mist(fog, fk * .9, 250, 640);
+    if (img.citadel && img['citadel-map']) { const x = (view > 900 ? view * .5 : view * .28) - cam * .1 + lean(9); if (x > -1200) G.lit(img.citadel, img['citadel-map'], x, 96 + dip(9), 1150, 690, { wx: cam * .1, deep: .8, soft: .5 }); }
     G.mist(fog, fk * .75, 380, 700);
-    row('mid', 2, 1680, 640, 270, .16, 900, { deep: .8 }); G.mist(fog, fk * .7, 440, 720);
+    row('mid', 2, 1680, 640, 270, .16, 900, { deep: .8, soft: 1.1 }, 13); G.mist(fog, fk * .7, 440, 720);
     if (L.star < .3) { const bx = ((t * 34 - cam * .2) % (view + 900) + view + 900) % (view + 900) - 400; for (const b of birds) G.fx(5, bx - b.x - 14, 220 + b.y, 28, 24, [.13, .10, .13, .8], { seed: Math.sin(t * 6 + b.p) * .8 }); }
-    row('forest', 2, 1920, 640, 190, .45, 0, {}); G.mist(fog, fk * .42, 560, 790);
-    for (let i = 0; i < 10; i++) { const c = img['ground-' + i], m = img['ground-' + i + '-map'], x = i * TILE - cam; if (c && m) G.lit(c, m, x, 40, TILE + .6, 1040, { wx: cam, water: 1 }); }
+    row('forest', 2, 1920, 640, 190, .45, 0, { wind: 1 + rain, soft: .35 }, 20); G.mist(fog, fk * .42, 560, 790);
+    for (let i = 0; i < 10; i++) { const c = img['ground-' + i], m = img['ground-' + i + '-map'], x = i * TILE - cam; if (c && m) G.lit(c, m, x, 40, TILE + .6, 1040, { wx: cam, water: 1, wind: .8 + rain * .8 }); }
+    if (img.life && img['life-map']) { // villagers, egrets and the bullock's tail
+      const kd = L.star > .5 ? [view * .74, 150] : [sx, sy], cell = (i, x, y, h, dir, rot = 0, o = {}) => { const k = 1 / 8, w = h * 200 / 260; G.lit(img.life, img['life-map'], x - w / 2, y - h, w, h, { uv: dir > 0 ? [i * k, 0, k, 1] : [(i + 1) * k, 0, -k, 1], flip: dir, deep: .9, rot, ...o }); };
+      const cast = (tex, uv, x, y, w, len, dir) => G.fx(8, x - w / 2, y, w, len, [.05, .03, .04, .62 * (1 - rain * .8) * lp(1, .5, L.star)], { tex, uv, skew: (x - kd[0]) / 900 * len * 1.5 });
+      drawLit.cast = cast;
+      for (const [i, x, d] of FOLK) { const p = x - cam; if (p < -120 || p > view + 120) continue; const h = 246 + Math.sin(t * 1.9 + x) * .9, k = 1 / 8; cast(img.life, d > 0 ? [i * k, 0, k, 1] : [(i + 1) * k, 0, -k, 1], p, 846, 189, lp(74, 34, Math.min(1, Math.max(0, 1 - kd[1] / 500)))); G.fx(2, p - 44, 838, 88, 18, [.05, .035, .035, .5]); cell(i, p, 854, h, d); }
+      for (const [x, d] of EGRETS) { const p = x - cam; if (p < -90 || p > view + 90) continue; const feed = Math.floor(t / 3.7 + x) % 3 === 0 ? 5 : 4; G.fx(2, p - 30, 917, 60, 10, [.04, .05, .05, .4]); cell(feed, p, 926, 150, d); }
+      const tl = 11829 - cam; if (tl > -80 && tl < view + 80) { const w = 160, h = 208, r = Math.sin(t * 1.1) * .10 + Math.pow(Math.max(0, Math.sin(t * .83)), 12) * Math.sin(t * 9) * .4, c = h / 2 - 10; G.lit(img.life, img['life-map'], tl - Math.sin(r) * c - w / 2, 716 + Math.cos(r) * c - h / 2, w, h, { uv: [6 / 8, 0, 1 / 8, 1], rot: r, deep: .8 }); }
+    }
+    if (L.star < .3 && rain < .3) for (const b of WINGS) { const x = b.x - cam + Math.sin(t * .5 + b.p) * 90 + Math.sin(t * 1.3 + b.p * 2) * 26, y = 745 + Math.sin(t * .8 + b.p) * 46 + Math.sin(t * 2.9 + b.p) * 9; G.fx(7, x - 14, y - 12, 28, 25, [...b.c.map((v, i) => v * a[i]), 1], { seed: Math.cos(t * 11 + b.p), rot: Math.sin(t * .9 + b.p) * .5 }); }
     if (travel && !window.journeyBare) for (const p of posts) {
       const l = p.x - p.w / 2 - cam, r = l + p.w; if (r < -60 || l > view + 60) continue; const y0 = p.y - 26;
       for (const x of [l + 26, r - 26]) { G.fx(2, x - 44, 827, 88, 24, [.06, .04, .04, .55]); G.fx(4, x - 10, y0, 20, 838 - y0, [1, 1, 1, 1], { seed: (x + cam) * .37 % 1 }); }
       G.fx(4, l - 6, y0 + 1, p.w + 12, 23, [1, 1, 1, 1], { seed: p.x * .137 % 1 });
     }
-    if (img.traveller && img['traveller-map'] && travel) {
-      const px = who(), moving = Math.abs(speed) > 14, f = moving ? ((Math.floor(walk / 236 * 16) % 16) + 16) % 16 : 16, h = 236, w = h * 300 / 360, k = 1 / 17;
+    if (him) {
+      const px = tpx, h = th, w = tw;
+      drawLit.cast?.(img.traveller, tu, px, FEET - 1, w, lp(70, 34, Math.min(1, Math.max(0, 1 - (L.star > .5 ? 150 : sy) / 500))), face);
       G.fx(2, px - 74, FEET - 13, 148, 26, [.05, .035, .035, .6]);
-      G.lit(img.traveller, img['traveller-map'], px - w / 2, FEET + 9 - h, w, h, { uv: face > 0 ? [f * k, 0, k, 1] : [(f + 1) * k, 0, -k, 1], flip: face, wx: 0, deep: .9 });
+      G.lit(img.traveller, img['traveller-map'], px - w / 2, FEET + 9 - h, w, h, { uv: tu, flip: face, wx: 0, deep: .9 });
+      if (moving && rain < .5 && t > nextPuff) { nextPuff = t + .11; puffs.push([cam + px - face * 26 + rnd(-10, 10), t, rnd(0, 1)]); if (puffs.length > 14) puffs.shift(); }
+      for (const [x, t0, s] of puffs) { const u = (t - t0) / 1.1; if (u < 0 || u > 1) continue; const r = 14 + u * 34; G.fx(6, x - cam - r, FEET - r * .9 - u * 14, r * 2, r * 1.6, [.66 * a[0], .46 * a[1], .32 * a[2], .5 * (1 - u)], { seed: s }); }
     }
+    const smoke = (x, y, n, tall, wide, k, c) => { x -= cam; if (x < -400 || x > view + 300) return; for (let i = 0; i < n; i++) { const u = (t * .085 + i / n) % 1, r = wide * (.35 + u * 1.5); G.fx(6, x + Math.sin(u * 5 + i * 2 + t * .3) * 22 * u + u * u * 90 - r, y - u * tall - r, r * 2, r * 2, [...c, k * Math.min(1, u * 5) * (1 - u) * (1 - u)], { seed: i * .37 % 1 }); } };
+    smoke(7817, 762, 7, 300, 44, .5, a.map(v => v * .86)); smoke(FIRE, 712, 9, 430, 58, .42, a.map((v, i) => v * .5 + [.16, .10, .07][i] * L.lamp));
     const add = (x, y, r, c, k) => G.fx(1, x - r, y - r, r * 2, r * 2, [...c, k]);
     if (L.sun[1] < .62) add(sx, sy, 780, [1, .69, .36], .26 * (L.ember + .25));
     if (L.lamp > .03) for (const [x, y] of LAMPS) { const p = x - cam; if (p > -120 && p < view + 120) { add(p, y, 100, [1, .55, .22], L.lamp * (.34 + Math.sin(t * 8 + x) * .04)); add(p, y, 12, [1, .92, .7], L.lamp * .9); } }
@@ -122,7 +147,9 @@
       if (L.ember > .03) { const y = 1 - ((b.y + t * b.v * .055) % 1), x = ((b.x + t * .012 * b.v + Math.sin(t * b.v + b.p) * .012 - cam * .00022) % 1 + 1) % 1; add(x * view, y * H * .9, b.r * 2.6, [1, .62, .26], L.ember * Math.sin(y * 3.14) * .9); }
       if (L.star > .4 && b.p > 3) { const x = ((b.x * 2600 + Math.sin(t * .5 * b.v + b.p) * 60 - cam * .9) % (view + 200) + view + 200) % (view + 200) - 100, y = 640 + b.y * 260 + Math.cos(t * .7 * b.v + b.p) * 26, k = Math.max(0, Math.sin(t * 1.6 * b.v + b.p * 3)) * L.star; if (k > .02) { add(x, y, 18, [.72, 1, .45], k * .5); add(x, y, 4, [.95, 1, .75], k); } }
     }
-    if (travel && view > 900) for (const [n, x] of [['front1', 1750], ['front2', 3650], ['front1', 6300], ['front2', 8950], ['front1', 11500], ['front2', 14000], ['front1', 16900]]) { const p = x - cam * 1.35; if (img[n]) G.fx(0, p, 830, 900, 330, [...a, 1], { tex: img[n] }); }
+    if (travel && view > 900) for (const [n, x] of [['front1', 1750], ['front2', 3650], ['front1', 6300], ['front2', 8950], ['front1', 11500], ['front2', 14000], ['front1', 16900]]) { const p = x - cam * 1.35 + ex * 34; if (img[n]) G.fx(0, p, 832 + ey * 10, 900, 330, [...a, 1], { tex: img[n] }); }
+    const hot = fx > -200 && fx < view + 200 ? [fx / view, 1 - 700 / H, .24, .55 + .45 * L.lamp] : [0, 0, 1, 0];
+    G.end({ rays: (L.star > .5 ? .5 : lp(.16, .72, Math.min(1, low * 1.6))) * (1 - rain), tint: L.star > .5 ? [.55, .68, .95] : [1, lp(.93, .70, Math.min(1, low * 1.4)), lp(.78, .36, Math.min(1, low * 1.4))], heat: hot });
   }
   function draw(t) {
     if (G) return drawLit(t);
@@ -145,9 +172,9 @@
     g.fillStyle = css(un2(L.sky[2], L), .32); for (let i = 0; i < water.length; i++) { const x = water[i][0] - cam; if (x < -60 || x > view + 60) continue; const a = Math.sin(t * 1.4 + i * 1.9); if (a > 0) g.fillRect(x - a * 46, water[i][1], a * 92, 2.2); }
     if (travel && !window.journeyBare) posts.forEach(sign);
     if (img.traveller && travel) {
-      const px = who(), moving = Math.abs(speed) > 14, f = moving ? ((Math.floor(walk / 236 * 16) % 16) + 16) % 16 : 16, h = 236, w = h * 300 / 360;
+      const px = who(), moving = Math.abs(speed) > 14, f = stepOf(moving, t), h = 236, w = h * 300 / 360;
       g.fillStyle = 'rgba(22,14,14,.38)'; g.beginPath(); g.ellipse(px, FEET, 58, 9, 0, 0, 7); g.fill();
-      g.save(); g.translate(px, FEET + 9); g.scale(face, moving ? 1 : 1 + Math.sin(t * 2.2) * .005); g.drawImage(img.traveller, f * 300, 0, 300, 360, -w / 2, -h, w, h); g.restore();
+      g.save(); g.translate(px, FEET + 9); g.scale(face, moving ? 1 : 1 + Math.sin(t * 2.2) * .005); g.drawImage(img.traveller, f % 13 * 300, Math.floor(f / 13) * 360, 300, 360, -w / 2, -h, w, h); g.restore();
     }
     // the hour's light falls over everything; the camp fire pushes it back
     const fx = FIRE - cam, near = L.lamp > .05 && fx > -1000 && fx < view + 1000;
@@ -203,10 +230,10 @@
   layout();
   const start = location.hash.slice(1); if (start) goTo(start, false);
   if (travel) cam = goal = scrollY / Math.max(1, root.scrollHeight - vh) * max;
-  const i0 = Math.floor(cam / TILE), lit = n => G ? [n, n + '-map'] : [n], first = ['far-0', 'far-1', ...['mid-0', 'mid-1', 'citadel', 'forest-0', 'forest-1', 'traveller', ...[0, 1, 2].map(i => 'ground-' + Math.min(9, i0 + i))].flatMap(lit), ...(G ? [] : ['cloud1', 'cloud2'])];
+  const i0 = Math.floor(cam / TILE), lit = n => G ? [n, n + '-map'] : [n], first = ['far-0', 'far-1', ...['mid-0', 'mid-1', 'citadel', 'forest-0', 'forest-1', 'traveller', ...(G ? ['life'] : []), ...[0, 1, 2].map(i => 'ground-' + Math.min(9, i0 + i))].flatMap(lit), ...(G ? [] : ['cloud1', 'cloud2'])];
   const show = () => root.classList.add('ready');
   Promise.all(first.map(load)).then(() => { show(); (async () => { for (const n of [...Array.from({ length: 10 }, (_, i) => 'ground-' + (i0 + i) % 10).flatMap(lit), 'front1', 'front2']) await load(n); })(); fetch(here + 'water.json').then(r => r.json()).then(w => water = w).catch(() => {}); });
   setTimeout(show, 3500); requestAnimationFrame(frame);
   document.fonts?.ready.then(() => { const p = cam; layout(); if (travel && start) goTo(start, false); });
-  window.journey = { get cam() { return cam; }, get max() { return max; }, get view() { return view; }, set cam(v) { scrollTo(0, scrollFor(v)); cam = goal = v; dirty = true; }, ready: () => Object.keys(img).length, get total() { return G ? 36 : 22; }, get lit() { return !!G; }, snap() { draw(3); return cv; } };
+  window.journey = { get cam() { return cam; }, get max() { return max; }, get view() { return view; }, set cam(v) { scrollTo(0, scrollFor(v)); cam = goal = v; dirty = true; }, ready: () => Object.keys(img).length, get total() { return G ? 38 : 22; }, get lit() { return !!G; }, mood() { const c = cam + view * .5, L = at(c); return { on: travel, night: L.star, rain: G ? rainAt(c) : 0, fire: Math.max(0, 1 - Math.abs(FIRE - c) / 1500), temple: Math.max(0, 1 - Math.min(Math.abs(1250 - c), Math.abs(12160 - c)) / 1500), folk: Math.max(0, ...FOLK.map(f => 1 - Math.abs(f[1] - c) / 900)) }; }, snap() { draw(3); return cv; } };
 })();
