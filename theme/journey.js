@@ -92,9 +92,9 @@
     for (const x of [L + 26, R - 26]) { g.fillStyle = '#1c1512'; g.fillRect(x - 11, y0, 22, y1 - y0); const q = g.createLinearGradient(x - 8, 0, x + 8, 0); q.addColorStop(0, '#a87546'); q.addColorStop(.5, '#7a502f'); q.addColorStop(1, '#472b1a'); g.fillStyle = q; g.fillRect(x - 8, y0 + 3, 16, y1 - y0 - 3); g.fillStyle = 'rgba(28,18,16,.4)'; g.beginPath(); g.ellipse(x, y1, 26, 6, 0, 0, 7); g.fill(); }
     g.fillStyle = '#1c1512'; g.fillRect(L - 4, y0 + 2, p.w + 8, 22); g.fillStyle = '#8a5d38'; g.fillRect(L - 1, y0 + 5, p.w + 2, 16); g.fillStyle = 'rgba(255,220,160,.28)'; g.fillRect(L - 1, y0 + 5, p.w + 2, 4);
   }
-  const stepOf = (moving, t) => moving ? ((Math.floor(walk / 158 * 24) % 24) + 24) % 24 : t % 4.3 < .13 ? 25 : 24;
+  const stepOf = (moving, t) => moving ? ((Math.floor(walk / 236 * 24) % 24) + 24) % 24 : t % 4.3 < .13 ? 25 : 24;
   // neighbours on the road: [who, where, facing]
-  const FOLK = [[7, 2655, 1], [1, 2745, -1], [0, 3500, 1], [3, 4240, -1], [1, 4335, -1], [7, 5975, -1], [3, 6060, 1], [0, 6500, -1], [2, 7400, -1], [1, 7540, 1], [3, 7690, -1], [1, 9040, -1], [0, 10250, 1], [2, 10345, -1], [1, 10620, -1], [7, 12330, -1], [3, 12465, -1]];
+  const FOLK = [[7, 2655, 1], [1, 2745, -1], [0, 3500, 1], [3, 4240, -1], [1, 4335, -1], [7, 5975, -1], [3, 6060, 1], [0, 6500, -1], [2, 7400, -1], [1, 7540, 1], [3, 7690, -1], [1, 9040, -1], [0, 10250, 1], [2, 10345, -1], [1, 10620, -1], [7, 12330, -1], [3, 12400, -1]];
   const EGRETS = [[1990, 1], [2075, -1], [3890, 1], [5290, -1], [7060, 1], [8380, -1], [8470, 1], [11290, 1]];
   const WINGS = Array.from({ length: 9 }, (_, i) => ({ x: [1900, 2950, 4600, 5250, 6700, 7100, 8250, 8500, 4750][i], c: [[.95, .62, .16], [.93, .86, .42], [.35, .55, .85], [.96, .94, .88]][i % 4], p: i * 2.3 }));
   let mx = 0, my = 0, ex = 0, ey = 0; const puffs = []; let nextPuff = 0;
