@@ -4,10 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lower Mainland rental board — interactive tour</title>
-<script>try{if(localStorage.getItem('theme')!=='light')document.documentElement.setAttribute('data-theme','dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Public+Sans:wght@400;500;600&display=swap">
+<link rel="icon" href="theme/art/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#2a1a14">
+<link rel="preload" href="theme/fonts/yatra-one-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="theme/shell.css">
 <style>
 /* Layout: masthead + live status, city/unit matrix, market history + forecast, drivers, accuracy, price strip, ledger, removed log. */
 :root {
@@ -213,107 +215,27 @@ html[data-theme="dark"]{
   --color-border:#262b33; --color-accent:#8388ff; --color-accent-hover:#9ba0ff; --color-accent-soft:#1b1e33;
   --header-bg:rgba(11,13,18,.85);
 }
-.site-header{
-  position:sticky; top:0; z-index:60; background:var(--header-bg); backdrop-filter:blur(10px);
-  border-bottom:1px solid var(--color-border);
-  font-family:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-}
-.site-header .container.nav{
-  max-width:var(--container-max); margin:0 auto; padding:20px 24px;
-  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; row-gap:10px;
-}
-.site-header .brand{ font-weight:700; color:var(--color-text); font-size:15px; }
-.site-header .brand-sub{ font-weight:400; }
-.site-header nav[data-nav-list]{ display:flex; flex-wrap:wrap; row-gap:6px; align-items:center; }
-.site-header nav[data-nav-list] a{
-  color:var(--color-text); margin-left:24px; font-weight:500; font-size:14px; text-decoration:none;
-  position:relative; transition:color .2s ease;
-}
-.site-header nav[data-nav-list] a::before{
-  content:"\2726"; position:absolute; left:-15px; top:50%;
-  color:var(--color-accent); font-size:11px; line-height:1;
-  opacity:0; transform:translateY(-50%) scale(0) rotate(-90deg);
-  transition:transform .35s cubic-bezier(.34,1.56,.64,1), opacity .25s ease;
-  pointer-events:none;
-}
-.site-header nav[data-nav-list] a:hover,
-.site-header nav[data-nav-list] a:focus-visible{ color:var(--color-accent); }
-.site-header nav[data-nav-list] a:hover::before,
-.site-header nav[data-nav-list] a:focus-visible::before{
-  opacity:1; transform:translateY(-50%) scale(1) rotate(0deg);
-  animation:navStarTwinkle 1.1s ease-in-out .35s infinite;
-}
-@keyframes navStarTwinkle{
-  0%,100%{ opacity:1; transform:translateY(-50%) scale(1) rotate(0deg); }
-  50%{ opacity:.45; transform:translateY(-50%) scale(.7) rotate(15deg); }
-}
-@media (prefers-reduced-motion: reduce){
-  .site-header nav[data-nav-list] a::before{ transition:opacity .2s ease; animation:none !important; }
-  .site-header nav[data-nav-list] a:hover::before, .site-header nav[data-nav-list] a:focus-visible::before{ transform:translateY(-50%) scale(1); }
-}
-.site-header .nav-toggle{
-  display:none; cursor:pointer; border:1px solid var(--color-border); background:var(--color-bg);
-  width:42px; height:42px; border-radius:10px;
-  align-items:center; justify-content:center; color:var(--color-text);
-}
-.site-header .theme-toggle{
-  cursor:pointer; border:1px solid var(--color-border); background:var(--color-bg);
-  width:36px; height:36px; border-radius:10px;
-  display:inline-flex; align-items:center; justify-content:center;
-  color:var(--color-text); margin-left:24px;
-}
-.site-header .theme-toggle svg{ width:17px; height:17px; }
-.site-header .theme-toggle .icon-moon{ display:block; }
-.site-header .theme-toggle .icon-sun{ display:none; }
-html[data-theme="dark"] .site-header .theme-toggle .icon-moon{ display:none; }
-html[data-theme="dark"] .site-header .theme-toggle .icon-sun{ display:block; }
-
-@media (max-width:900px){
-  .site-header .nav-toggle{ display:inline-flex; }
-  .site-header .container.nav{ position:relative; }
-  .site-header nav[data-nav-list]{
-    display:none; position:absolute; left:0; right:0; top:100%;
-    flex-direction:column; align-items:stretch; row-gap:0;
-    background:var(--color-bg); border:1px solid var(--color-border); border-top:none;
-    box-shadow:0 18px 40px -22px rgba(0,0,0,.25); padding:6px 24px 14px;
-  }
-  .site-header nav[data-nav-list].is-open{ display:flex; }
-  .site-header nav[data-nav-list] a, .site-header nav[data-nav-list] .theme-toggle{
-    margin-left:0; padding:14px 4px; font-size:16px; border-bottom:1px solid var(--color-border);
-  }
-  .site-header nav[data-nav-list] > *:last-child{ border-bottom:0; }
-  .site-header nav[data-nav-list] .theme-toggle{
-    width:auto; height:auto; border:0; border-radius:0; background:transparent;
-    justify-content:flex-start; gap:10px; color:var(--color-text); font-weight:500;
-  }
-  .site-header nav[data-nav-list] .theme-toggle::after{ content:"Dark mode"; font-size:16px; }
-  html[data-theme="dark"] .site-header nav[data-nav-list] .theme-toggle::after{ content:"Light mode"; }
-}
-@media (max-width:560px){
-  .site-header .brand-sub{ display:none; }
-}
 </style>
+<link rel="stylesheet" href="theme/demo.css">
 </head>
 <body>
 
 <header class="site-header">
   <div class="container nav">
-    <span class="brand">Vignesh <span class="brand-sub">| Supply Chain &amp; Data Analytics</span></span>
+    <a class="brand" href="index.html">Vignesh<span class="brand-sub">Supply Chain &amp; Data Analytics</span></a>
     <button class="nav-toggle" type="button" aria-label="Menu" aria-expanded="false" data-nav-toggle>
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg width="22" height="22" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
     </button>
     <nav data-nav-list>
       <a href="index.html">Home</a>
       <!-- Experience temporarily disabled: <a href="experience.html">Experience</a> -->
-      <a href="projects.html">Projects</a>
+      <a href="projects.html" aria-current="page">Projects</a>
       <a href="index.html#contact">Contact</a>
-      <button class="theme-toggle" type="button" aria-label="Toggle dark mode" data-theme-toggle>
-        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-      </button>
+      <button class="theme-toggle" type="button" aria-label="Switch between day and night" data-theme-toggle><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span class="to-night">Night</span><span class="to-day">Day</span></button>
     </nav>
   </div>
 </header>
+<div class="vista vista--low" style="background-image:url(theme/art/vista-rentals.webp)" aria-hidden="true"></div>
 
 <div class="gate" id="gate">
   <div class="gate-card">
@@ -973,48 +895,6 @@ function setupCollapsibles() {
 })();
 </script>
 
-<script>
-(function () {
-  var toggle = document.querySelector('[data-nav-toggle]');
-  var nav = document.querySelector('[data-nav-list]');
-  if (!toggle || !nav) return;
-
-  function close() {
-    nav.classList.remove('is-open');
-    toggle.setAttribute('aria-expanded', 'false');
-  }
-  toggle.addEventListener('click', function (e) {
-    e.stopPropagation();
-    var open = nav.classList.toggle('is-open');
-    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-  });
-  document.addEventListener('click', function (e) {
-    if (!nav.classList.contains('is-open')) return;
-    if (nav.contains(e.target) || toggle.contains(e.target)) return;
-    close();
-  });
-  window.addEventListener('resize', function () {
-    if (window.innerWidth > 768) close();
-  });
-})();
-</script>
-
-<script>
-(function () {
-  var root = document.documentElement;
-  document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var isDark = root.getAttribute('data-theme') === 'dark';
-      if (isDark) {
-        root.removeAttribute('data-theme');
-        try { localStorage.setItem('theme', 'light'); } catch (e) {}
-      } else {
-        root.setAttribute('data-theme', 'dark');
-        try { localStorage.setItem('theme', 'dark'); } catch (e) {}
-      }
-    });
-  });
-})();
-</script>
+<script src="theme/site.js"></script>
 </body>
 </html>

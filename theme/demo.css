@@ -1,0 +1,33 @@
+/* Re-dresses the interactive dashboards in the parchment theme. Loaded after each page's own styles. */
+:root {
+  --paper: #e9d7af; --panel: #f7ebcf; --ink: #2b1a14; --ink-soft: #644736; --line: #cfb383;
+  --amber: #c9771a; --amber-deep: #87480c; --steel: #1f6f6c; --steel-deep: #14514f; --red: #a3301f; --red-bg: #f2d3c0;
+  --gold: #c9771a; --gold-deep: #87480c; --green: #3f7a3c; --green-deep: #25552a;
+  --teal: #1f6f6c; --teal-deep: #14514f; --orange: #c04a1e; --orange-deep: #8a3212;
+  --bg: #e9d7af; --surface: #f7ebcf; --ink-2: #57402f; --muted: #6b513d; --axis: #b2946a; --band: #e6d2a4; --accent: #9c2f1f; --accent-wash: #f0d3b4;
+  --good: #2f7434; --good-wash: #d8e3b4; --neutral: #7c6650; --neutral-wash: #e6d5b0; --serious: #b0521c; --serious-wash: #f3d2ac; --critical: #a3221c; --critical-wash: #f2c9b8; --ring: #f7ebcf;
+  --s1: #1f6f8c; --s2: #c4501f; --s3: #3f8a4a; --font-display: 'Mukta', system-ui, sans-serif; --font-body: 'Mukta', system-ui, sans-serif;
+}
+html[data-theme="dark"] {
+  --paper: #191a1c; --panel: #2a2521; --ink: #f4e6c8; --ink-soft: #cdb794; --line: #55443a;
+  --amber: #f0a445; --amber-deep: #f7c57f; --steel: #58b0a6; --steel-deep: #8ed4c8; --red: #ee7a5e; --red-bg: #47231c;
+  --gold: #f0a445; --gold-deep: #f7c57f; --green: #7fbf6a; --green-deep: #aadc93; --teal: #58b0a6; --teal-deep: #8ed4c8; --orange: #f08a55; --orange-deep: #f7b48f;
+  --bg: #191a1c; --surface: #2a2521; --ink-2: #dcc8a4; --muted: #bfa684; --axis: #7a6350; --band: #3a3029; --accent: #f0a445; --accent-wash: #46331f;
+  --good: #7fcf72; --good-wash: #283a20; --neutral: #bfa684; --neutral-wash: #3a312a; --serious: #f0975c; --serious-wash: #45291a; --critical: #f07c68; --critical-wash: #47211d; --ring: #2a2521;
+  --s1: #5fb4d2; --s2: #f0854c; --s3: #7fc986;
+}
+body { background: var(--paper); font-family: 'Mukta', system-ui, sans-serif; font-size: 16px; overflow-x: clip; }
+.wrap { position: relative; }
+.vista--low { height: clamp(150px, 27vh, 280px); } 
+.wrap h1, .wrap h2, .wrap h3, .cta h3, .panel h2 { font-family: 'Yatra One', Georgia, serif; font-weight: 400; letter-spacing: 0; }
+.panel, .kpi, .cell, .ledger, .chart-card, .filters, .notice { border-radius: 4px; }
+.panel, .kpis { box-shadow: 0 3px 0 var(--line); }
+.formula-box, .macro-box { background: var(--paper); } html[data-theme="dark"] .formula-box, html[data-theme="dark"] .macro-box { background: #1f1c1a; }
+.sku, .chip, .badge.C { background: #dce3c8; } html[data-theme="dark"] .sku, html[data-theme="dark"] .chip, html[data-theme="dark"] .badge.C { background: #21332f; }
+.controls button, .cta a.btn { font-weight: 600; min-height: 42px; border: 2px solid #1c1512; border-radius: 4px; box-shadow: 0 3px 0 #1c1512; } .controls button { background: var(--panel); } .controls button:disabled { box-shadow: none; }
+.cta a.btn, .cta a.btn:hover { background: #9c2f1f; color: #fff3d9; }
+:focus-visible { outline: 3px solid #e2a03a; outline-offset: 2px; }
+.num, .rail-item .n { font-family: 'Mukta', system-ui, sans-serif; font-variant-numeric: tabular-nums; } code { font-family: ui-monospace, Consolas, Menlo, monospace !important; }
+.kpi p.value { margin: 0; color: var(--ink); font-size: 26px; font-weight: 700; } .kpi p.label { font-size: 15px; }
+.panel .cap, .rail-item .t, .rail-item .n, .step-label, .controls button, .cta p { font-size: 16px; } .panel table { font-size: 15px; } .panel th { font-size: 14px; }
+.gate { min-height: 0; padding: 26px 20px 64px; } .gate-card { border-radius: 4px; box-shadow: 0 3px 0 var(--line); } .gate-card h1, .wrap .mast h1 { font-family: 'Yatra One', Georgia, serif; font-weight: 400; letter-spacing: 0; }
