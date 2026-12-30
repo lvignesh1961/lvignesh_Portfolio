@@ -94,7 +94,7 @@
   }
   const stepOf = (moving, t) => moving ? ((Math.floor(walk / 236 * 24) % 24) + 24) % 24 : t % 4.3 < .13 ? 25 : 24;
   // neighbours on the road: [who, where, facing]
-  const FOLK = [[7, 2655, 1], [1, 2745, -1], [0, 3500, 1], [3, 4240, -1], [1, 4335, -1], [7, 5975, -1], [3, 6060, 1], [0, 6500, -1], [2, 7400, -1], [1, 7540, 1], [3, 7690, -1], [1, 9040, -1], [0, 10250, 1], [2, 10345, -1], [1, 10620, -1], [7, 12330, -1], [3, 12400, -1]];
+  const FOLK = [[7, 2655, 1], [1, 2745, -1], [0, 3500, 1], [3, 4240, -1], [1, 4335, -1], [7, 5975, -1], [3, 6060, 1], [0, 6285, -1], [2, 7400, -1], [1, 7540, 1], [3, 7690, -1], [1, 9040, -1], [0, 10250, 1], [2, 10345, -1], [1, 10620, -1], [7, 12330, -1], [3, 12465, -1], [1, 1010, -1]];
   const EGRETS = [[1990, 1], [2075, -1], [3890, 1], [5290, -1], [7060, 1], [8380, -1], [8470, 1], [11290, 1]];
   const WINGS = Array.from({ length: 9 }, (_, i) => ({ x: [1900, 2950, 4600, 5250, 6700, 7100, 8250, 8500, 4750][i], c: [[.95, .62, .16], [.93, .86, .42], [.35, .55, .85], [.96, .94, .88]][i % 4], p: i * 2.3 }));
   let mx = 0, my = 0, ex = 0, ey = 0; const puffs = []; let nextPuff = 0;
@@ -171,6 +171,7 @@
     // light on the water
     g.fillStyle = css(un2(L.sky[2], L), .32); for (let i = 0; i < water.length; i++) { const x = water[i][0] - cam; if (x < -60 || x > view + 60) continue; const a = Math.sin(t * 1.4 + i * 1.9); if (a > 0) g.fillRect(x - a * 46, water[i][1], a * 92, 2.2); }
     if (travel && !window.journeyBare) posts.forEach(sign);
+    if (img.life) for (const [i, x, d] of FOLK) { const p = x - cam; if (p < -120 || p > view + 120) continue; g.fillStyle = 'rgba(22,14,14,.34)'; g.beginPath(); g.ellipse(p, 848, 44, 8, 0, 0, 7); g.fill(); g.save(); g.translate(p, 854); g.scale(d, 1); g.drawImage(img.life, i * 200, 0, 200, 260, -94.600, -246, 189.200, 246); g.restore(); }
     if (img.traveller && travel) {
       const px = who(), moving = Math.abs(speed) > 14, f = stepOf(moving, t), h = 236, w = h * 300 / 360;
       g.fillStyle = 'rgba(22,14,14,.38)'; g.beginPath(); g.ellipse(px, FEET, 58, 9, 0, 0, 7); g.fill();
@@ -230,10 +231,12 @@
   layout();
   const start = location.hash.slice(1); if (start) goTo(start, false);
   if (travel) cam = goal = scrollY / Math.max(1, root.scrollHeight - vh) * max;
-  const i0 = Math.floor(cam / TILE), lit = n => G ? [n, n + '-map'] : [n], first = ['far-0', 'far-1', ...['mid-0', 'mid-1', 'citadel', 'forest-0', 'forest-1', 'traveller', ...(G ? ['life'] : []), ...[0, 1, 2].map(i => 'ground-' + Math.min(9, i0 + i))].flatMap(lit), ...(G ? [] : ['cloud1', 'cloud2'])];
+  const i0 = Math.floor(cam / TILE), lit = n => G ? [n, n + '-map'] : [n], first = ['far-0', 'far-1', ...['mid-0', 'mid-1', 'citadel', 'forest-0', 'forest-1', 'traveller', 'life', ...[0, 1, 2].map(i => 'ground-' + Math.min(9, i0 + i))].flatMap(lit), ...(G ? [] : ['cloud1', 'cloud2'])];
   const show = () => root.classList.add('ready');
   Promise.all(first.map(load)).then(() => { show(); (async () => { for (const n of [...Array.from({ length: 10 }, (_, i) => 'ground-' + (i0 + i) % 10).flatMap(lit), 'front1', 'front2']) await load(n); })(); fetch(here + 'water.json').then(r => r.json()).then(w => water = w).catch(() => {}); });
   setTimeout(show, 3500); requestAnimationFrame(frame);
   document.fonts?.ready.then(() => { const p = cam; layout(); if (travel && start) goTo(start, false); });
-  window.journey = { get cam() { return cam; }, get max() { return max; }, get view() { return view; }, set cam(v) { scrollTo(0, scrollFor(v)); cam = goal = v; dirty = true; }, ready: () => Object.keys(img).length, get total() { return G ? 38 : 22; }, get lit() { return !!G; }, mood() { const c = cam + view * .5, L = at(c); return { on: travel, night: L.star, rain: G ? rainAt(c) : 0, fire: Math.max(0, 1 - Math.abs(FIRE - c) / 1500), temple: Math.max(0, 1 - Math.min(Math.abs(1250 - c), Math.abs(12160 - c)) / 1500), folk: Math.max(0, ...FOLK.map(f => 1 - Math.abs(f[1] - c) / 900)) }; }, snap() { draw(3); return cv; } };
+  window.journey = { get cam() { return cam; }, get max() { return max; }, get view() { return view; }, set cam(v) { scrollTo(0, scrollFor(v)); cam = goal = v; dirty = true; }, ready: () => Object.keys(img).length, get total() { return G ? 38 : 23; }, get lit() { return !!G; }, mood() { const c = cam + view * .5, L = at(c); return { on: travel, night: L.star, rain: G ? rainAt(c) : 0, fire: Math.max(0, 1 - Math.abs(FIRE - c) / 1500), temple: Math.max(0, 1 - Math.min(Math.abs(1250 - c), Math.abs(12160 - c)) / 1500), folk: Math.max(0, ...FOLK.map(f => 1 - Math.abs(f[1] - c) / 900)) }; }, snap() { draw(3); return cv; },
+    folk: FOLK, get on() { return travel; }, get scale() { return s; }, get me() { return cam + who(); }, get resting() { return Math.abs(goal - cam) < 3 && Math.abs(speed) < 14; }, turn(d) { face = d; dirty = true; }, redraw() { dirty = true; }, visit: x => visit(x), sfx() {},
+    walkTo(x) { let c = cam; for (let i = 0; i < 6; i++) { const keep = cam; cam = c; c = Math.max(0, Math.min(max, x - who())); cam = keep; } scrollTo({ top: scrollFor(c), behavior: 'smooth' }); } };
 })();

@@ -23,6 +23,13 @@
   }
   const quiet = () => { clearInterval(timer); out && out.gain.setTargetAtTime(0, ac.currentTime, .15); };
   const loud = () => { ac.resume(); out.gain.setTargetAtTime(.8, ac.currentTime, .5); clearInterval(timer); timer = setInterval(tick, 250); };
+  window.journey.sfx = (kind, who) => { // small sounds for conversations, only when sound is on
+    if (!on || !ac) return; const t = ac.currentTime;
+    if (kind === 'voice') { const f = who === 1 ? 150 : who === 3 ? 390 : 270; tone(f * rnd(.9, 1.15), f * rnd(.8, 1.1), t, .07, .05, 'triangle'); }
+    if (kind === 'bell') for (const [r, v, l] of [[1, 1, 5], [2.01, .55, 3.6], [2.98, .34, 2.4], [4.16, .2, 1.5], [5.4, .12, .9]]) tone(396 * r, 395 * r, t, l, .2 * v);
+    if (kind === 'moo') { tone(128, 168, t, .35, .12, 'sawtooth'); tone(168, 104, t + .3, .95, .13, 'sawtooth'); }
+    if (kind === 'chirp') tone(700, 1300, t, .18, .06);
+  };
   b.addEventListener('click', () => { on = !on; if (on) { if (!ac) begin(); loud(); } else { quiet(); setTimeout(() => !on && ac.suspend(), 700); } b.setAttribute('aria-pressed', on); });
   document.addEventListener('visibilitychange', () => { if (!on) return; document.hidden ? (quiet(), ac.suspend()) : loud(); });
 })();
